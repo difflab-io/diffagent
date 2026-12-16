@@ -80,10 +80,10 @@ jobs:
           fetch-tags: true
           submodules: ${{ needs.plan.outputs.submodules }}
           persist-credentials: false
-      - name: Expose Git Bash unzip for mise-action on Windows
+      - name: Install unzip for mise-action on Windows
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files\Git\usr\bin'
+        run: choco install unzip -y --no-progress
       - name: Run complete flow
         uses: cloudvoyant/premise@v0
         with:
@@ -118,10 +118,10 @@ jobs:
           fetch-tags: true
           submodules: ${{ needs.plan.outputs.submodules }}
           persist-credentials: false
-      - name: Expose Git Bash unzip for mise-action on Windows
+      - name: Install unzip for mise-action on Windows
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files\Git\usr\bin'
+        run: choco install unzip -y --no-progress
       - name: Run scoped complete flow
         uses: cloudvoyant/premise@v0
         with:
