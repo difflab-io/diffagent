@@ -58,6 +58,11 @@ description = "Auto-fix clippy findings"
 depends = ["install", "//apps/diffagent-web:build"]
 run = "cargo clippy --manifest-path Cargo.toml --fix --allow-dirty --allow-staged --allow-no-vcs"
 
+[tasks.cyclo]
+description = "Check cognitive complexity with clippy"
+depends = ["install", "//apps/diffagent-web:build"]
+run = "cargo clippy --manifest-path Cargo.toml --all-targets --all-features -- -D clippy::cognitive_complexity"
+
 [tasks.format]
 description = "Format Rust sources"
 run = "cargo fmt --manifest-path Cargo.toml -p diffagent-desktop"

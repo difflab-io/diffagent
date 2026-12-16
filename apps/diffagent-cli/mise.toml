@@ -29,6 +29,10 @@ run = "cargo clippy --all-targets --all-features -- -D warnings"
 description = "Auto-fix clippy findings"
 run = "cargo clippy --fix --allow-dirty --allow-staged --allow-no-vcs"
 
+[tasks.cyclo]
+description = "Check cognitive complexity with clippy"
+run = "cargo clippy --all-targets --all-features -- -D clippy::cognitive_complexity"
+
 [tasks.format]
 description = "Format Rust sources"
 run = "cargo fmt -p diffagent-cli"
