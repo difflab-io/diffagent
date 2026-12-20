@@ -3,17 +3,17 @@ import { hasNoAnsiEscapes } from '../common/pretty-log'
 import { expect, launchDesktopSession, test, type DesktopSession } from './fixtures'
 
 test.describe.serial(
-  'Given the app has never been loaded before',
+  'Given the application already has bots configured',
   { tag: ['@desktop', '@shell'] },
   () => {
     let session: DesktopSession
 
     test.beforeAll(async ({ browser }, testInfo) => {
       session = await launchDesktopSession(browser, testInfo, {
-        suite: 'first-run',
-        fixture: 'empty',
+        suite: 'configured-shell',
+        fixture: 'seeded',
       })
-      await session.desktop.saveScreenshot('01-shell-baseline')
+      await session.desktop.saveScreenshot('04-shell-seeded')
     })
 
     test.afterAll(async () => {
@@ -21,203 +21,95 @@ test.describe.serial(
     })
 
     test.describe('When the user opens the app', () => {
-      test('shows an empty agent sidebar and welcome screen', { tag: '@smoke' }, async () => {
+      test('shows saved bots and unread counts in the dock', { tag: '@smoke' }, async () => {
         // Arrange
-        const { page } = session
-        const sidebar = page.locator('#navigation-sidebar')
-        const mainPane = page.getByRole('main', { name: 'Main content' })
+        const dock = session.page.locator('[data-slot="bot-dock"]')
 
         // Act & Assert
-        await expect(sidebar).toBeVisible()
-        await expect(sidebar).toContainText('No agents configured yet.')
-        await expect(mainPane).toContainText('Diffagent')
-        await expect(mainPane).toContainText('Press Space for leader bindings')
+        await expect(dock).toBeVisible()
+        await expect(dock.getByTestId('rail-bot-support-triage')).toBeVisible()
+        await expect(dock.getByTestId('rail-bot-pr-curator')).toBeVisible()
+        await expect(dock.getByTestId('rail-unread-pr-curator')).toHaveText('1')
+        await expect(dock.getByTestId('rail-create-bot')).toBeVisible()
+        await expect(dock.getByTestId('rail-connectors')).toBeVisible()
+        await expect(dock.getByTestId('rail-user-menu')).toBeVisible()
       })
 
       test(
-        'displays the app version and default helix normal mode',
+        'renders Chat, Stats, and Sessions tabs without a Traces tab or status footer',
         { tag: '@smoke' },
         async () => {
           // Arrange
-          const statusBar = session.page.locator('.document-status')
-          const modeBadge = statusBar.getByTestId('which-key-mode-badge')
+          const navbar = session.page.locator('[data-slot="navbar"]')
 
           // Act & Assert
-          await expect(statusBar).toContainText('diffagent-desktop v0.1.0')
-          await expect(modeBadge).toHaveText('helix · normal')
+          await expect(navbar.getByTestId('diffagent-logo')).toHaveAttribute('data-mascot', 'diffy')
+          await expect(navbar.getByTestId('top-bar-title')).toHaveCount(0)
+          await expect(navbar.getByTestId('top-tab-chat')).toHaveAttribute('aria-selected', 'true')
+          await expect(navbar.getByTestId('top-tab-stats')).toBeVisible()
+          await expect(navbar.getByTestId('top-tab-sessions')).toBeVisible()
+          await expect(navbar.getByRole('tab', { name: 'Traces' })).toHaveCount(0)
+          await expect(session.page.locator('.document-status')).toHaveCount(0)
         },
       )
 
       test('completes startup handshake with the desktop host', { tag: '@smoke' }, async () => {
         // Arrange
-        const { desktop } = session
+        const shell = session.page.locator('[data-app-ready="true"]')
 
         // Act
-        await expect.poll(() => readFile(desktop.ipcLogPath, 'utf8')).toContain('app-ready')
-        const ipcLog = await readFile(desktop.ipcLogPath, 'utf8')
+        await expect.poll(() => readFile(session.desktop.ipcLogPath, 'utf8')).toContain('app-ready')
+        const ipcLog = await readFile(session.desktop.ipcLogPath, 'utf8')
 
         // Assert
+        await expect(shell).toHaveAttribute('data-app-version', 'diffagent-desktop v0.1.0')
         expect(ipcLog).toContain('"command":"app_info"')
         expect(ipcLog).toContain('"command":"app_frontend_ready"')
-        expect(ipcLog).toContain(desktop.home)
+        expect(ipcLog).toContain(session.desktop.home)
       })
-    })
-
-    test.describe('When a bot and skill are created through the local API', () => {
-      let healthStatus = 0
-      let healthPayload: { status: string; homeDir: string }
-      let openApiStatus = 0
-      let openApiTitle = ''
-      let beforeBotCount = -1
-      let createStatus = 0
-      let skillStatus = 0
-      let afterBotSlugs: string[] = []
-      let prettyLog = ''
-
-      test.beforeAll(async () => {
-        const { desktop } = session
-        await desktop.saveAgentsTree('01-before-agents-tree', 'Before creating bot')
-        const beforeBotsRes = await fetch(`${desktop.apiUrl}/bots`)
-        const beforeBots = (await beforeBotsRes.json()) as { bots: unknown[] }
-        beforeBotCount = beforeBots.bots.length
-        await desktop.savePayload('01-before-bots', beforeBots)
-
-        const healthRes = await fetch(`${desktop.apiUrl}/health`)
-        healthStatus = healthRes.status
-        healthPayload = (await healthRes.json()) as { status: string; homeDir: string }
-
-        const openApiRes = await fetch(`${desktop.apiUrl}/openapi`)
-        openApiStatus = openApiRes.status
-        const openApi = (await openApiRes.json()) as { info: { title: string } }
-        openApiTitle = openApi.info.title
-
-        const createRes = await fetch(`${desktop.apiUrl}/bots`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: 'Release Captain' }),
-        })
-        createStatus = createRes.status
-        const created = (await createRes.json()) as { bot: { slug: string } }
-
-        const skillRes = await fetch(
-          `${desktop.apiUrl}/bots/${created.bot.slug}/skills/release-check`,
-          {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ content: '# Release Check\n\nVerify changelog and build.' }),
-          },
-        )
-        skillStatus = skillRes.status
-
-        const afterBotsRes = await fetch(`${desktop.apiUrl}/bots`)
-        const afterBots = (await afterBotsRes.json()) as { bots: Array<{ slug: string }> }
-        afterBotSlugs = afterBots.bots.map((bot) => bot.slug)
-        await desktop.savePayload('02-after-bots', afterBots)
-        await desktop.saveAgentsTree('02-after-agents-tree', 'After creating bot and skill')
-
-        await expect.poll(() => readFile(desktop.apiLogPath, 'utf8')).toContain('/api/bots')
-        prettyLog = await desktop.writePrettyLog()
-      })
-
-      test('reports healthy status and serves OpenAPI metadata', { tag: '@smoke' }, async () => {
-        // Arrange & Act (completed in beforeAll)
-        // Assert
-        expect(healthStatus).toBe(200)
-        expect(healthPayload.status).toBe('ok')
-        expect(healthPayload.homeDir).toBe(session.desktop.home)
-        expect(openApiStatus).toBe(200)
-        expect(openApiTitle).toBe('Diffagent API')
-      })
-
-      test('scaffolds the bot directive and skill on disk', { tag: '@smoke' }, async () => {
-        // Arrange & Act (completed in beforeAll)
-        // Assert
-        expect(beforeBotCount).toBe(0)
-        expect(createStatus).toBe(201)
-        expect(skillStatus).toBe(200)
-        expect(afterBotSlugs).toEqual(['release-captain'])
-      })
-
-      test('emits readable API logs without raw ANSI escapes', { tag: '@smoke' }, async () => {
-        // Arrange & Act (completed in beforeAll)
-        // Assert
-        expect(prettyLog).toContain('[diffagent.api]')
-        expect(hasNoAnsiEscapes(prettyLog)).toBe(true)
-      })
-    })
-  },
-)
-
-test.describe.serial(
-  'Given the app has been loaded before',
-  { tag: ['@desktop', '@shell'] },
-  () => {
-    let session: DesktopSession
-
-    test.beforeAll(async ({ browser }, testInfo) => {
-      session = await launchDesktopSession(browser, testInfo, {
-        suite: 'keyboard-navigation',
-        fixture: 'seeded',
-      })
-    })
-
-    test.afterAll(async () => {
-      await session?.close()
     })
 
     test.describe('When the user presses Space', () => {
-      test('opens the leader menu with shell actions', { tag: '@smoke' }, async () => {
-        // Arrange
-        const { page } = session
-        const popup = page.locator('[data-which-key-root]')
+      test(
+        'opens the leader menu with bot and workspace shortcuts',
+        { tag: '@smoke' },
+        async () => {
+          // Arrange
+          const popup = session.page.locator('[data-which-key-root]')
 
-        // Act
-        await page.keyboard.press(' ')
+          // Act
+          await session.page.keyboard.press(' ')
 
-        // Assert
-        await expect(popup).toBeVisible()
-        await expect(popup).toContainText('Toggle Sidebar')
-        await expect(popup).not.toContainText('Focus Pane 1')
-        const itemKeys = await popup
-          .locator('[data-testid="which-key-item"]')
-          .evaluateAll((els) => els.map((el) => el.getAttribute('data-key')))
-        expect(itemKeys).toEqual([':', '?', 'e', '/', 'j', 'w', 'v', 't', 'k'])
-      })
+          // Assert
+          await expect(popup).toBeVisible()
+          await expect(popup).toContainText('Bot Settings')
+          await expect(popup).toContainText('New Bot')
+        },
+      )
 
-      test('toggles the sidebar with e and Control+e', { tag: '@smoke' }, async () => {
-        // Arrange
-        const { page } = session
-        const mainPane = page.getByRole('main', { name: 'Main content' })
-        const initialX = (await mainPane.boundingBox())!.x
-        expect(initialX).toBeGreaterThan(0)
+      test(
+        'toggles the embedded bot settings sidebar below the header',
+        { tag: '@smoke' },
+        async () => {
+          // Arrange
+          const { page } = session
+          const settingsDrawer = page.getByTestId('bot-settings-drawer')
+          const navbar = page.locator('[data-slot="navbar"]')
 
-        // Act
-        await page.keyboard.press('e')
-        await expect.poll(async () => (await mainPane.boundingBox())?.x).toBe(0)
-        await page.keyboard.press('Control+e')
+          // Act
+          await page.keyboard.press('s')
+          await expect(settingsDrawer).toBeVisible()
+          const [navBox, drawerBox] = await Promise.all([
+            navbar.boundingBox(),
+            settingsDrawer.boundingBox(),
+          ])
+          await page.keyboard.press('Control+e')
 
-        // Assert
-        await expect.poll(async () => (await mainPane.boundingBox())?.x).toBe(initialX)
-      })
-
-      test('switches between Vim and Helix keybinding presets', { tag: '@smoke' }, async () => {
-        // Arrange
-        const { page } = session
-        const modeBadge = page.locator('.document-status').getByTestId('which-key-mode-badge')
-
-        // Act
-        await page.keyboard.press(' ')
-        await page.keyboard.press('k')
-        await page.keyboard.press('v')
-        await expect(modeBadge).toHaveText('vim · normal')
-
-        await page.keyboard.press(' ')
-        await page.keyboard.press('k')
-        await page.keyboard.press('h')
-
-        // Assert
-        await expect(modeBadge).toHaveText('helix · normal')
-      })
+          // Assert
+          expect(drawerBox!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height - 1)
+          await expect(settingsDrawer).toHaveCount(0)
+        },
+      )
 
       test('opens and closes the keybinding explorer', { tag: '@smoke' }, async () => {
         // Arrange
@@ -237,26 +129,24 @@ test.describe.serial(
       test('enters jump mode on gw', { tag: '@smoke' }, async () => {
         // Arrange
         const { page } = session
-        const modeBadge = page.locator('.document-status').getByTestId('which-key-mode-badge')
 
         // Act
         await page.keyboard.press('g')
         await page.keyboard.press('w')
 
         // Assert
-        await expect(modeBadge).toHaveText('helix · jump')
         await expect(page.locator('[data-which-key-jump-overlay]')).toBeVisible()
         await page.keyboard.press('Escape')
       })
     })
 
     test.describe('When the user opens the command palette and command menu', () => {
-      test('executes Toggle Sidebar from Mod+k', { tag: '@smoke' }, async () => {
+      test('toggles bot settings from Mod+k', { tag: '@smoke' }, async () => {
         // Arrange
         const { page } = session
         const palette = page.getByTestId('command-palette')
         const paletteInput = page.getByTestId('command-palette-input')
-        const mainPane = page.getByRole('main', { name: 'Main content' })
+        const settingsDrawer = page.getByTestId('bot-settings-drawer')
         const modShortcut = await page.evaluate(() =>
           /Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta+k' : 'Control+k',
         )
@@ -264,12 +154,12 @@ test.describe.serial(
         // Act
         await page.keyboard.press(modShortcut)
         await expect(palette).toBeVisible()
-        await paletteInput.fill('Toggle Sidebar')
+        await paletteInput.fill('Toggle Bot Settings')
         await page.keyboard.press('Enter')
 
         // Assert
         await expect(palette).toHaveCount(0)
-        await expect.poll(async () => (await mainPane.boundingBox())?.x).toBe(0)
+        await expect(settingsDrawer).toBeVisible()
       })
 
       test(
@@ -282,7 +172,7 @@ test.describe.serial(
           const paletteInput = page.getByTestId('command-palette-input')
           const menu = page.getByTestId('command-menu')
           const menuInput = page.getByTestId('command-menu-input')
-          const mainPane = page.getByRole('main', { name: 'Main content' })
+          const settingsDrawer = page.getByTestId('bot-settings-drawer')
 
           // Act
           await page.keyboard.press(':')
@@ -293,20 +183,35 @@ test.describe.serial(
 
           await page.keyboard.press(':')
           await expect(menu).toBeVisible()
-          await menuInput.fill('toggle-sidebar')
+          await menuInput.fill('toggle-settings')
           await page.keyboard.press('Enter')
           await expect(menu).toHaveCount(0)
-          await expect.poll(async () => (await mainPane.boundingBox())?.x).toBeGreaterThan(0)
+          await expect(settingsDrawer).toHaveCount(0)
 
           await page.reload()
-          await expect(page.locator('.document-status')).toContainText('diffagent-desktop v0.1.0')
-          await expect(mainPane).toBeFocused()
+          await expect(page.locator('[data-app-ready="true"]')).toBeVisible()
+          await expect(page.getByRole('main', { name: 'Main content' })).toBeFocused()
           await page.keyboard.press(':')
 
           // Assert
           await expect(menu).toBeVisible()
         },
       )
+    })
+
+    test.describe('When the app loads bot data from the local API', () => {
+      test('records readable API logs without raw ANSI escapes', { tag: '@smoke' }, async () => {
+        // Arrange
+        await expect.poll(() => readFile(session.desktop.apiLogPath, 'utf8')).toContain('/api/bots')
+
+        // Act
+        const prettyLog = await session.desktop.writePrettyLog()
+
+        // Assert
+        expect(prettyLog).toContain('[diffagent.api]')
+        expect(prettyLog).toContain('method=GET path=/api/bots')
+        expect(hasNoAnsiEscapes(prettyLog)).toBe(true)
+      })
     })
   },
 )

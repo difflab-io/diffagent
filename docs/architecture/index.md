@@ -29,7 +29,7 @@ flowchart TB
   subgraph Apps["Applications (apps/)"]
     CLI["diffagent-cli\nClap CLI (status, open, --json)"]
     subgraph DesktopApp["Desktop Application"]
-      WEB["diffagent-web\nSvelteKit 5 static shell, HotkeyService,\nWhichKey, CommandPalette, CommandMenu"]
+      WEB["diffagent-web\nSvelteKit 5 feature presenters (shell, bots),\nWhichKey, CommandPalette, CommandMenu"]
       HOST["diffagent-desktop\nTauri v2 host, tauri-specta,\nAppEvents, IpcBridgeService"]
       WEB <-->|"Tauri IPC + app-ready event"| HOST
     end
@@ -66,7 +66,7 @@ flowchart TB
 
 - `apps/diffagent-cli` parses CLI flags with Clap, formats terminal and `--json` output through view models in `src/models/`, reports `status`, and spawns `diffagent-desktop` detached on `diffagent open`.
 - `apps/diffagent-desktop` hosts the native Tauri v2 webview (`com.diffagent.desktop`), manages `AppState` and `AppEvents`, exports TypeScript bindings via `tauri-specta`, and serves headless newline-delimited JSON IPC over `tauri::test::MockRuntime` when started with `--ipc-bridge <home>`.
-- `apps/diffagent-web` compiles to static HTML and assets (`@sveltejs/adapter-static`) consumed by `apps/diffagent-desktop`, wiring `WhichKeyProvider`, `WhichKey`, `WhichKeyMode`, `CommandProvider`, `CommandPalette`, `CommandMenu`, `SidebarProvider`, and `HotkeyService`.
+- `apps/diffagent-web` compiles to static HTML and assets (`@sveltejs/adapter-static`) consumed by `apps/diffagent-desktop`, organizing feature views, presenters (`presenter.svelte.ts`), and view models (`view-models.ts`) under `src/lib/<feature>/` ([module docs](diffagent-web/index.md)).
 - `libs/tsutils` provides generic cross-workspace utilities including runtime-split `client/logging` and `server/logging` plus `zodx` and `defineModel` ([module docs](tsutils/index.md)).
 - `libs/diffagent-bot` owns declarative bot disk operations (`BotDiskStore` for `SOUL.md` directives and `skills/{name}/SKILL.md`) and starter templates ([module docs](diffagent-bot/index.md)).
 - `libs/diffagent-ui` packages reusable app-agnostic Svelte 5 primitives built on `@cloudvoyant/helical-ui`, `@ark-ui/svelte`, and `class-variance-authority`.
@@ -81,7 +81,7 @@ sequenceDiagram
   actor User
   participant CLI as diffagent-cli
   participant Host as diffagent-desktop (AppState)
-  participant Web as diffagent-web (Shell + HotkeyService)
+  participant Web as diffagent-web (Shell + ShellHotkeysPresenter)
 
   User->>CLI: diffagent open [--json]
   CLI->>Host: spawn detached (DIFFAGENT_HOME)
@@ -91,7 +91,7 @@ sequenceDiagram
   Web->>Host: invoke("app_frontend_ready")
   Host-->>Web: emit("app-ready", { ready: true })
   User->>Web: Space / : / Mod+K / Control+E / gw
-  Web->>Web: HotkeyService updates sidebar, preset, jump overlay, or command surface
+  Web->>Web: ShellHotkeysPresenter updates sidebar, preset, jump overlay, or command surface
 ```
 
 ### Interfaces and Contracts

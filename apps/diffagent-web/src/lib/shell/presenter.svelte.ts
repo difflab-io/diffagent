@@ -1,15 +1,16 @@
-// Types -----------------------------------------------------------------------
-/** Active workspace tab displayed in the centered navbar strip (no `Traces` tab). */
-export type WorkspaceTab = 'chat' | 'stats' | 'sessions'
-
-/** Primary content surface displayed beside the left `BotDock`. */
-export type ShellSurface = 'bot' | 'connectors'
+import {
+  buildShellHeaderViewModel,
+  type ShellHeaderViewModel,
+  type ShellSurface,
+  type WorkspaceTab,
+} from './view-models'
 
 // API -------------------------------------------------------------------------
 /**
- * Reactive Svelte 5 service managing shell layout state (active tab, surface, embedded right sidebar, and overlays).
+ * Reactive Svelte 5 presenter owning shell navigation state (active tab, surface, embedded right
+ * sidebar, account menu, and user settings modal).
  */
-export class ShellService {
+export class ShellPresenter {
   /** Active centered navbar tab for the selected bot (`chat`, `stats`, or `sessions`). */
   activeTab = $state<WorkspaceTab>('chat')
 
@@ -24,6 +25,11 @@ export class ShellService {
 
   /** Whether the user settings dialog is open. */
   userSettingsOpen = $state(false)
+
+  /** Compute derived header presentation flags for the active surface and selected bot name. */
+  headerViewModel(activeBotName: string | null): ShellHeaderViewModel {
+    return buildShellHeaderViewModel(this.surface, activeBotName)
+  }
 
   /** Switch to the bot surface and close any open user menu. */
   showBotSurface(): void {

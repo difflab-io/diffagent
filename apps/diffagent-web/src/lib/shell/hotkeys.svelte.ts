@@ -7,13 +7,13 @@ import {
   type KeymapMode,
   type WhichKeyNode,
 } from '@cloudvoyant/helical-ui'
-import type { WorkspaceTab } from '../shell/shellService.svelte'
+import type { WorkspaceTab } from './view-models'
 
 // Constants -------------------------------------------------------------------
 const COMMAND_STYLE_STORAGE_KEY = 'diffagent.commandStyle'
 
 // Types -----------------------------------------------------------------------
-/** Shell action hooks injected into `HotkeyService` to decouple dispatch from view state. */
+/** Shell action hooks injected into `ShellHotkeysPresenter` to decouple dispatch from view state. */
 export interface HotkeyShellActions {
   onToggleSettings?: () => void
   onCreateBot?: () => void
@@ -40,8 +40,8 @@ function loadSavedCommandStyle(): CommandStyle {
 }
 
 // API -------------------------------------------------------------------------
-/** Shell keyboard shortcuts, leader menu, command catalog, and spatial pane navigation. */
-export class HotkeyService {
+/** Reactive presenter owning shell keyboard shortcuts, leader menu, command catalog, and pane focus. */
+export class ShellHotkeysPresenter {
   /** Whether the active `CommandPalette` or `CommandMenu` overlay is open. */
   commandOpen = $state(false)
 
@@ -51,7 +51,7 @@ export class HotkeyService {
   private readonly actions: HotkeyShellActions
 
   /**
-   * Create a hotkey dispatcher bound to optional shell action callbacks.
+   * Create a hotkeys presenter bound to optional shell action callbacks.
    *
    * @param actions - Callbacks triggered by leader chords and command palette entries.
    */

@@ -1,11 +1,13 @@
 import type { BotRecord, CreateBotInput } from 'diffagent-db'
 import { apiClient, type ApiClient } from '../clients/apiClient'
+import { toBotDockItems, type BotDockItemViewModel } from './view-models'
 
 // API -------------------------------------------------------------------------
 /**
- * Reactive Svelte 5 service managing bot records, active selection, creation state, and unread counts.
+ * Reactive Svelte 5 presenter owning bot catalog state, active selection, creation modal state,
+ * and derived dock view models.
  */
-export class BotService {
+export class BotsPresenter {
   /** Ordered list of bots fetched from the Diffagent Hono API. */
   bots = $state<BotRecord[]>([])
 
@@ -25,7 +27,7 @@ export class BotService {
   private loadSequence = 0
 
   /**
-   * Initialize the bot service over `api`.
+   * Initialize the bots presenter over `api`.
    *
    * @param api - Typed `ApiClient` targeting `DIFFAGENT_API_URL`.
    */
@@ -37,6 +39,11 @@ export class BotService {
   get activeBot(): BotRecord | null {
     if (!this.activeBotId) return null
     return this.bots.find((bot) => bot.id === this.activeBotId) ?? null
+  }
+
+  /** Derived view models for rendering the left vertical `BotDock`. */
+  get dockItems(): BotDockItemViewModel[] {
+    return toBotDockItems(this.bots)
   }
 
   /** Load bots from the Hono API with a sequence guard against stale concurrent replies. */

@@ -24,13 +24,7 @@
   } from '@cloudvoyant/helical-svelte'
   import Plus from 'lucide-svelte/icons/plus'
   import SlidersHorizontal from 'lucide-svelte/icons/sliders-horizontal'
-  import {
-    BotAvatarBadge,
-    BotDock,
-    BotService,
-    CreateBotDialog,
-    type BotDockItem,
-  } from '../bots/index'
+  import { BotAvatarBadge, BotDock, BotsPresenter, CreateBotDialog } from '../bots/index'
   import { apiClient, type ApiClient } from '../clients/apiClient'
   import {
     desktopClient,
@@ -38,20 +32,15 @@
     type AppInfo,
     type DesktopClient,
   } from '../clients/desktopClient'
-  import { HotkeyService } from '../services/hotkeyService.svelte'
   import DiffagentLogo from './DiffagentLogo.svelte'
   import EmptyState from './EmptyState.svelte'
   import RightSidebar from './RightSidebar.svelte'
-  import { ShellService, type WorkspaceTab } from './shellService.svelte'
+  import { ShellHotkeysPresenter } from './hotkeys.svelte'
+  import { ShellPresenter } from './presenter.svelte'
+  import { WORKSPACE_TABS } from './view-models'
 
   // Constants -----------------------------------------------------------------
   const THEME_MODE_STORAGE_KEY = 'diffagent-theme-mode'
-
-  const WORKSPACE_TABS: ReadonlyArray<{ id: WorkspaceTab; label: string }> = [
-    { id: 'chat', label: 'Chat' },
-    { id: 'stats', label: 'Stats' },
-    { id: 'sessions', label: 'Sessions' },
-  ]
 
   function readStoredThemeMode(): 'light' | 'dark' | 'system' {
     if (typeof window === 'undefined') return 'system'
@@ -79,36 +68,26 @@
     })
   }
 
-  const botService = untrack(() => new BotService(api))
-  const shellService = untrack(() => new ShellService())
-  const hotkeys = untrack(
+  const botsPresenter = untrack(() => new BotsPresenter(api))
+  const shellPresenter = untrack(() => new ShellPresenter())
+  const hotkeysPresenter = untrack(
     () =>
-      new HotkeyService({
+      new ShellHotkeysPresenter({
         onCreateBot: () => {
-          shellService.closeUserMenu()
-          botService.openCreateBot()
+          shellPresenter.closeUserMenu()
+          botsPresenter.openCreateBot()
         },
-        onToggleSettings: () => shellService.toggleRightSidebar(Boolean(botService.activeBot)),
-        onOpenConnectors: () => shellService.openConnectors(),
-        onSelectTab: (tab) => shellService.setTab(tab),
+        onToggleSettings: () => shellPresenter.toggleRightSidebar(Boolean(botsPresenter.activeBot)),
+        onOpenConnectors: () => shellPresenter.openConnectors(),
+        onSelectTab: (tab) => shellPresenter.setTab(tab),
       }),
   )
   let appInfo = $state<AppInfo | null>(null)
   let startupReady = $state(false)
   let startupError = $state<string | null>(null)
 
-  const dockItems = $derived<BotDockItem[]>(
-    botService.bots.map((bot) => ({
-      id: bot.id,
-      label: bot.name,
-      unreadCount: bot.unreadCount,
-      status: 'online',
-    })),
-  )
-
-  const activeBot = $derived(botService.activeBot)
-  const navbarTitle = $derived(shellService.surface === 'connectors' ? 'Connectors' : null)
-  const showWorkspaceTabs = $derived(shellService.surface === 'bot' && Boolean(activeBot))
+  const activeBot = $derived(botsPresenter.activeBot)
+  const header = $derived(shellPresenter.headerViewModel(activeBot?.name ?? null))
 
   // Lifecycle -----------------------------------------------------------------
   $effect(() => {
@@ -126,9 +105,9 @@
 
     void (async () => {
       try {
-        const [info] = await Promise.all([client.getAppInfo(), botService.loadBots()])
+        const [info] = await Promise.all([client.getAppInfo(), botsPresenter.loadBots()])
         if (!active) return
-        if (!botService.activeBot) shellService.closeRightSidebar()
+        if (!botsPresenter.activeBot) shellPresenter.closeRightSidebar()
         appInfo = info
         await client.markFrontendReady()
         if (!active) return
@@ -154,36 +133,35 @@
 
   // Methods -------------------------------------------------------------------
   function handleCommandStyleChange(next: CommandStyle): void {
-    hotkeys.setCommandStyle(next)
+    hotkeysPresenter.setCommandStyle(next)
   }
 
   function handleTabChange(tabId: string | null): void {
     if (tabId === 'chat' || tabId === 'stats' || tabId === 'sessions') {
-      shellService.setTab(tabId)
+      shellPresenter.setTab(tabId)
     }
   }
 
   function handleSelectBot(botId: string): void {
-    if (botService.selectBot(botId)) {
-      shellService.showBotSurface()
+    if (botsPresenter.selectBot(botId)) {
+      shellPresenter.showBotSurface()
     }
   }
 </script>
 
-<svelte:head><title>{activeBot ? `${activeBot.name} · Diffagent` : 'Diffagent'}</title></svelte:head
->
+<svelte:head><title>{header.documentTitle}</title></svelte:head>
 
 <WhichKeyProvider
   preset="helix"
   storageKey="diffagent"
   scoped={false}
-  keymap={hotkeys.keymap}
-  commands={hotkeys.commands}
+  keymap={hotkeysPresenter.keymap}
+  commands={hotkeysPresenter.commands}
 >
   <CommandProvider
-    bind:open={hotkeys.commandOpen}
-    items={hotkeys.commandItems}
-    style={hotkeys.commandStyle}
+    bind:open={hotkeysPresenter.commandOpen}
+    items={hotkeysPresenter.commandItems}
+    style={hotkeysPresenter.commandStyle}
     onStyleChange={handleCommandStyleChange}
   >
     <NavbarProvider>
@@ -201,21 +179,21 @@
           <NavbarBrand class="flex min-w-0 items-center gap-2">
             <DiffagentLogo class="size-5" />
             <span class="text-xs font-semibold tracking-tight text-foreground">diffagent</span>
-            {#if navbarTitle}
+            {#if header.title}
               <span class="text-muted-foreground/60" aria-hidden="true">&gt;</span>
               <span
                 class="truncate text-xs font-medium text-foreground"
                 data-testid="top-bar-title"
               >
-                {navbarTitle}
+                {header.title}
               </span>
             {/if}
           </NavbarBrand>
 
-          {#if showWorkspaceTabs}
+          {#if header.showWorkspaceTabs}
             <div class="absolute left-1/2 -translate-x-1/2">
               <Tabs
-                value={shellService.activeTab}
+                value={shellPresenter.activeTab}
                 onValueChange={({ value }) => handleTabChange(value)}
               >
                 <TabsList
@@ -237,18 +215,18 @@
           {/if}
 
           <NavbarActions class="flex shrink-0 items-center gap-1.5">
-            {#if shellService.surface === 'bot' && activeBot}
+            {#if header.showSettingsButton}
               <Button
                 type="button"
                 variant="outline"
                 color="secondary"
                 size="sm"
-                class="h-6 gap-1.5 px-2 text-[11px] {shellService.rightSidebarOpen
+                class="h-6 gap-1.5 px-2 text-[11px] {shellPresenter.rightSidebarOpen
                   ? 'border-foreground/20 bg-muted text-foreground'
                   : 'border-border bg-background text-muted-foreground hover:text-foreground'}"
                 data-testid="top-bar-settings"
-                aria-pressed={shellService.rightSidebarOpen}
-                onclick={() => shellService.toggleRightSidebar(Boolean(activeBot))}
+                aria-pressed={shellPresenter.rightSidebarOpen}
+                onclick={() => shellPresenter.toggleRightSidebar(Boolean(activeBot))}
               >
                 <SlidersHorizontal size={12} strokeWidth={1.75} />
                 <span>Settings</span>
@@ -263,24 +241,24 @@
 
         <div class="relative flex min-h-0 flex-1 overflow-hidden">
           <BotDock
-            items={dockItems}
-            activeId={botService.activeBotId}
+            items={botsPresenter.dockItems}
+            activeId={botsPresenter.activeBotId}
             onSelect={handleSelectBot}
             onCreate={() => {
-              shellService.closeUserMenu()
-              botService.openCreateBot()
+              shellPresenter.closeUserMenu()
+              botsPresenter.openCreateBot()
             }}
-            connectorsActive={shellService.surface === 'connectors'}
-            onOpenConnectors={() => shellService.openConnectors()}
+            connectorsActive={shellPresenter.surface === 'connectors'}
+            onOpenConnectors={() => shellPresenter.openConnectors()}
             userInitials="SA"
             userLabel="Account menu"
-            userMenuOpen={shellService.userMenuOpen}
+            userMenuOpen={shellPresenter.userMenuOpen}
             onUserMenuOpenChange={(nextOpen) => {
-              shellService.userMenuOpen = nextOpen
+              shellPresenter.userMenuOpen = nextOpen
             }}
           >
             {#snippet renderAvatar(item)}
-              {@const bot = botService.bots.find((entry) => entry.id === item.id)}
+              {@const bot = botsPresenter.bots.find((entry) => entry.id === item.id)}
               {#if bot}
                 <BotAvatarBadge name={bot.name} avatar={bot.avatar} size="sm" />
               {/if}
@@ -306,7 +284,7 @@
                   size="sm"
                   role="menuitem"
                   class="mt-1 h-7 w-full justify-start px-2 text-xs font-normal text-foreground"
-                  onclick={() => shellService.openUserSettings()}
+                  onclick={() => shellPresenter.openUserSettings()}
                 >
                   User settings
                 </Button>
@@ -323,15 +301,15 @@
             aria-label="Main content"
             class="main-pane relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground outline-none"
           >
-            {#if startupError || botService.error}
+            {#if startupError || botsPresenter.error}
               <div class="border-b border-border/60 px-4 py-2">
-                <Notice variant="error">{startupError ?? botService.error}</Notice>
+                <Notice variant="error">{startupError ?? botsPresenter.error}</Notice>
               </div>
             {/if}
 
-            {#if botService.loading}
+            {#if botsPresenter.loading}
               <EmptyState title="Loading bots" description="Connecting to local Diffagent API." />
-            {:else if shellService.surface === 'connectors'}
+            {:else if shellPresenter.surface === 'connectors'}
               <EmptyState
                 title="Connectors"
                 description="Connectors hub and custom MCP registration land in Phase 6."
@@ -346,14 +324,14 @@
                     type="button"
                     size="sm"
                     data-testid="empty-create-bot"
-                    onclick={() => botService.openCreateBot()}
+                    onclick={() => botsPresenter.openCreateBot()}
                   >
                     <Plus size={13} strokeWidth={1.75} />
                     <span>Create bot</span>
                   </Button>
                 {/snippet}
               </EmptyState>
-            {:else if shellService.activeTab === 'chat'}
+            {:else if shellPresenter.activeTab === 'chat'}
               <section
                 class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
                 data-testid="bot-chat-pane"
@@ -371,7 +349,7 @@
                   </p>
                 </div>
               </section>
-            {:else if shellService.activeTab === 'stats'}
+            {:else if shellPresenter.activeTab === 'stats'}
               <EmptyState
                 title="Stats · {activeBot.name}"
                 description="Difflab-aligned metrics KPIs and charts land in Phase 5."
@@ -384,12 +362,12 @@
             {/if}
           </Pane>
 
-          {#if shellService.surface === 'bot' && activeBot}
+          {#if shellPresenter.surface === 'bot' && activeBot}
             <RightSidebar
-              open={shellService.rightSidebarOpen}
+              open={shellPresenter.rightSidebarOpen}
               title="{activeBot.name} settings"
               subtitle="agents/{activeBot.slug}/SOUL.md"
-              onClose={() => shellService.closeRightSidebar()}
+              onClose={() => shellPresenter.closeRightSidebar()}
               data-testid="bot-settings-drawer"
             >
               <p class="text-xs text-muted-foreground">
@@ -400,11 +378,11 @@
         </div>
 
         <CreateBotDialog
-          open={botService.createBotOpen}
-          onClose={() => botService.closeCreateBot()}
+          open={botsPresenter.createBotOpen}
+          onClose={() => botsPresenter.closeCreateBot()}
           onCreate={async (input) => {
-            await botService.createBot(input)
-            shellService.setTab('chat')
+            await botsPresenter.createBot(input)
+            shellPresenter.setTab('chat')
           }}
         />
 
