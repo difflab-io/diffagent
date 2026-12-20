@@ -23,7 +23,13 @@
   } from '@cloudvoyant/helical-svelte'
   import Plus from 'lucide-svelte/icons/plus'
   import SlidersHorizontal from 'lucide-svelte/icons/sliders-horizontal'
-  import { BotAvatarBadge, BotDock, BotsPresenter, CreateBotDialog } from '../bots/index'
+  import {
+    BotAvatarBadge,
+    BotDock,
+    BotsPresenter,
+    BotSettingsDrawer,
+    CreateBotDialog,
+  } from '../bots/index'
   import { apiClient, type ApiClient } from '../clients/apiClient'
   import {
     desktopClient,
@@ -34,7 +40,6 @@
   import { ChatView } from '../chat/index'
   import DiffagentLogo from './DiffagentLogo.svelte'
   import EmptyState from './EmptyState.svelte'
-  import RightSidebar from './RightSidebar.svelte'
   import { ShellHotkeysPresenter } from './hotkeys.svelte'
   import { ShellPresenter } from './presenter.svelte'
   import { WORKSPACE_TABS } from './view-models'
@@ -352,17 +357,13 @@
           </Pane>
 
           {#if shellPresenter.surface === 'bot' && activeBot}
-            <RightSidebar
+            <BotSettingsDrawer
               open={shellPresenter.rightSidebarOpen}
-              title="{activeBot.name} settings"
-              subtitle="agents/{activeBot.slug}/SOUL.md"
+              bot={activeBot}
+              {api}
               onClose={() => shellPresenter.closeRightSidebar()}
-              data-testid="bot-settings-drawer"
-            >
-              <p class="text-xs text-muted-foreground">
-                General (model, appearance, SOUL.md, skills) and Connections tabs land in Phase 4.
-              </p>
-            </RightSidebar>
+              onBotUpdated={(updated) => botsPresenter.upsertBot(updated)}
+            />
           {/if}
         </div>
 

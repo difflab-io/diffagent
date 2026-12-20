@@ -8,6 +8,7 @@ import {
   putSkillRequestSchema,
   skillListResponseSchema,
   skillResponseSchema,
+  updateBotConnectionsRequestSchema,
   updateBotRequestSchema,
 } from '../dtos/index.js'
 import { annotateWideEvent } from 'tsutils/server/logging'
@@ -117,6 +118,27 @@ export function createBotRoutes(botService: BotService): Hono<ApiEnv> {
       annotateWideEvent({ bot_id: botId })
       await botService.deleteBot(botId)
       return c.body(null, 204)
+    },
+  )
+
+  router.patch(
+    '/:botId/connections',
+    describeRoute({
+      operationId: 'updateBotConnections',
+      summary: 'Replace per-bot connector enablement and tool approval policies',
+      responses: {
+        200: jsonDoc('Updated bot connections', botResponseSchema),
+        400: jsonDoc('Invalid connection policy payload', apiErrorResponseSchema),
+        404: jsonDoc('Bot not found', apiErrorResponseSchema),
+      },
+    }),
+    validator('json', updateBotConnectionsRequestSchema, handleValidationFailure),
+    async (c) => {
+      const botId = c.req.param('botId') ?? ''
+      const body = c.req.valid('json')
+      annotateWideEvent({ bot_id: botId, connection_count: body.connections.length })
+      const result = await botService.updateConnections(botId, body.connections)
+      return c.json(result)
     },
   )
 

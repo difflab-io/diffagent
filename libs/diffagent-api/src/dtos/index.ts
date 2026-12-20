@@ -5,12 +5,14 @@ export {
   putSkillRequestSchema,
   skillListResponseSchema,
   skillResponseSchema,
+  updateBotConnectionsRequestSchema,
   updateBotRequestSchema,
   type BotListResponseDto,
   type BotResponseDto,
   type PutSkillRequestDto,
   type SkillListResponseDto,
   type SkillResponseDto,
+  type UpdateBotConnectionsRequestDto,
 } from './bots.js'
 export {
   markReadRequestSchema,
