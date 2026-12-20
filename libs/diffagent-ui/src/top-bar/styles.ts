@@ -1,14 +1,14 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
-/** Grouped CVA style definitions for `TopBar` slots. */
+/** Grouped CVA style definitions for `TopBar` slots matching Difflab dense IDE chrome. */
 export const topBarStyles = {
   root: cva(
-    'helical-top-bar grid h-11 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-background px-3.5 text-foreground select-none',
+    'helical-top-bar relative flex h-9 shrink-0 items-center justify-between border-b border-border bg-sidebar px-3 text-xs text-sidebar-foreground select-none',
     {
       variants: {
         insetTrafficLights: {
           true: 'pl-18',
-          false: 'pl-3.5',
+          false: 'pl-3',
         },
       },
       defaultVariants: {
@@ -16,22 +16,12 @@ export const topBarStyles = {
       },
     },
   ),
-  tabList: cva(
-    'inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5',
+  tabsTrack: cva('inline-flex items-center rounded-md border border-border/70 bg-muted/40 p-0.5'),
+  tabsList: cva(
+    'inline-flex items-center gap-0 rounded-sm p-0 [&_[data-part=indicator]]:rounded-sm [&_[data-part=indicator]]:bg-background [&_[data-part=indicator]]:shadow-xs',
   ),
-  tabButton: cva(
-    'rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
-    {
-      variants: {
-        active: {
-          true: 'bg-background text-foreground shadow-xs',
-          false: 'text-muted-foreground hover:text-foreground',
-        },
-      },
-      defaultVariants: {
-        active: false,
-      },
-    },
+  tabTrigger: cva(
+    'h-5 sm:h-5 cursor-pointer rounded-sm border-0 px-2.5 text-[11px] font-medium text-muted-foreground hover:text-foreground aria-selected:font-semibold aria-selected:text-foreground',
   ),
 }
 

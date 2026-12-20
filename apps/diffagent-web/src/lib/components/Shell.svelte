@@ -2,13 +2,20 @@
   import { onMount, tick, untrack } from 'svelte'
   import { getDocumentWhichKeyController, type CommandStyle } from '@cloudvoyant/helical-ui'
   import {
+    Badge,
     Button,
     CommandMenu,
     CommandPalette,
     CommandProvider,
+    LightSwitch,
+    Notice,
     Pane,
+    Sidebar,
+    SidebarProvider,
     WhichKey,
     WhichKeyProvider,
+    themeService,
+    useTheme,
   } from '@cloudvoyant/helical-svelte'
   import { AvatarRail, EmptyState, TopBar, type AvatarRailItem, type TopBarTab } from 'diffagent-ui'
   import Plus from 'lucide-svelte/icons/plus'
@@ -24,13 +31,27 @@
   import { HotkeyService } from '../services/hotkeyService.svelte'
   import BotAvatarBadge from './BotAvatarBadge.svelte'
   import CreateBotDialog from './CreateBotDialog.svelte'
+  import DiffagentLogo from './DiffagentLogo.svelte'
 
   // Constants -----------------------------------------------------------------
+  const THEME_MODE_STORAGE_KEY = 'diffagent-theme-mode'
+
   const WORKSPACE_TABS: readonly TopBarTab[] = [
     { id: 'chat', label: 'Chat' },
     { id: 'stats', label: 'Stats' },
     { id: 'sessions', label: 'Sessions' },
   ]
+
+  function readStoredThemeMode(): 'light' | 'dark' | 'system' {
+    if (typeof window === 'undefined') return 'system'
+    try {
+      const stored = window.localStorage.getItem(THEME_MODE_STORAGE_KEY)
+      if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+    return 'system'
+  }
 
   // Props ---------------------------------------------------------------------
   interface ShellProps {
@@ -40,6 +61,13 @@
   let { client = desktopClient, api = apiClient }: ShellProps = $props()
 
   // State ---------------------------------------------------------------------
+  if (typeof window !== 'undefined') {
+    useTheme({
+      defaultTheme: 'helical-ui',
+      defaultMode: readStoredThemeMode(),
+    })
+  }
+
   const consoleStore = untrack(() => new ConsoleStore(api))
   const hotkeys = untrack(
     () =>
@@ -71,6 +99,16 @@
   const topBarTabs = $derived(consoleStore.surface === 'bot' && activeBot ? WORKSPACE_TABS : [])
 
   // Lifecycle -----------------------------------------------------------------
+  $effect(() => {
+    return themeService.onModeChange((mode) => {
+      try {
+        window.localStorage.setItem(THEME_MODE_STORAGE_KEY, mode)
+      } catch {
+        // Ignore storage failures in restricted contexts.
+      }
+    })
+  })
+
   onMount(() => {
     let active = true
 
@@ -142,6 +180,10 @@
         activeTab={consoleStore.activeTab}
         onTabChange={handleTabChange}
       >
+        {#snippet brandIcon()}
+          <DiffagentLogo class="size-4.5" />
+        {/snippet}
+
         {#snippet avatar()}
           {#if consoleStore.surface === 'bot' && activeBot}
             <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="sm" />
@@ -154,14 +196,19 @@
               type="button"
               variant={consoleStore.settingsOpen ? 'solid' : 'outline'}
               size="sm"
+              class="h-6 gap-1 px-2 text-[11px]"
               data-testid="top-bar-settings"
               aria-pressed={consoleStore.settingsOpen}
               onclick={() => consoleStore.toggleSettings()}
             >
-              <SlidersHorizontal size={13} strokeWidth={1.75} />
+              <SlidersHorizontal size={12} strokeWidth={1.75} />
               <span>Settings</span>
             </Button>
           {/if}
+          <LightSwitch
+            mode={themeService.themeMode}
+            onModeChange={(next) => themeService.setThemeMode(next)}
+          />
         {/snippet}
       </TopBar>
 
@@ -175,44 +222,44 @@
           onOpenApps={() => consoleStore.openConnectors()}
           userInitials="SA"
           userLabel="Account menu"
-          onOpenUserMenu={() => consoleStore.toggleUserMenu()}
+          userMenuOpen={consoleStore.userMenuOpen}
+          onUserMenuOpenChange={(nextOpen) => {
+            consoleStore.userMenuOpen = nextOpen
+          }}
         >
           {#snippet renderAvatar(item)}
             {@const bot = consoleStore.bots.find((entry) => entry.id === item.id)}
             {#if bot}
-              <BotAvatarBadge name={bot.name} avatar={bot.avatar} size="md" />
+              <BotAvatarBadge name={bot.name} avatar={bot.avatar} size="sm" />
             {/if}
           {/snippet}
-        </AvatarRail>
 
-        {#if consoleStore.userMenuOpen}
-          <div
-            class="absolute bottom-3 left-16 z-40 w-56 rounded-lg border border-border bg-background p-2 text-xs shadow-lg"
-            role="menu"
-            aria-label="Account menu"
-            data-testid="user-account-menu"
-          >
-            <div class="border-b border-border px-2.5 py-2">
-              <p class="font-semibold text-foreground">Sam</p>
-              <p class="truncate text-[11px] text-muted-foreground">
-                {appInfo ? `${appInfo.name} v${appInfo.version}` : 'diffagent-desktop'}
-              </p>
-              {#if appInfo?.homeDir}
-                <p class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
-                  {appInfo.homeDir}
+          {#snippet userMenu()}
+            <div role="menu" aria-label="Account menu">
+              <div class="border-b border-border/60 px-2 py-1.5">
+                <p class="font-medium text-foreground">Sam</p>
+                <p class="truncate font-mono text-[10px] text-muted-foreground">
+                  {appInfo ? `${appInfo.name} v${appInfo.version}` : 'diffagent-desktop'}
                 </p>
-              {/if}
+                {#if appInfo?.homeDir}
+                  <p class="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                    {appInfo.homeDir}
+                  </p>
+                {/if}
+              </div>
+              <Button
+                type="button"
+                variant="text"
+                size="sm"
+                role="menuitem"
+                class="mt-1 h-7 w-full justify-start px-2 text-xs font-normal"
+                onclick={() => consoleStore.openUserSettings()}
+              >
+                User settings
+              </Button>
             </div>
-            <button
-              type="button"
-              role="menuitem"
-              class="mt-1 flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-foreground hover:bg-accent"
-              onclick={() => consoleStore.openUserSettings()}
-            >
-              User settings
-            </button>
-          </div>
-        {/if}
+          {/snippet}
+        </AvatarRail>
 
         <Pane
           paneId="main"
@@ -224,11 +271,8 @@
           class="main-pane relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background text-foreground outline-none"
         >
           {#if startupError || consoleStore.error}
-            <div
-              class="border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive"
-              role="alert"
-            >
-              {startupError ?? consoleStore.error}
+            <div class="border-b border-border/60 px-4 py-2">
+              <Notice variant="error">{startupError ?? consoleStore.error}</Notice>
             </div>
           {/if}
 
@@ -251,7 +295,7 @@
                   data-testid="empty-create-bot"
                   onclick={() => consoleStore.openCreateBot()}
                 >
-                  <Plus size={14} strokeWidth={1.75} />
+                  <Plus size={13} strokeWidth={1.75} />
                   <span>Create bot</span>
                 </Button>
               {/snippet}
@@ -261,12 +305,16 @@
               class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
               data-testid="bot-chat-pane"
             >
-              <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="lg" />
-              <h1 class="mt-1 text-base font-semibold text-foreground">{activeBot.name}</h1>
-              <p class="max-w-md text-xs text-muted-foreground">
-                Persistent chat ready for <code>{activeBot.model}</code>. Streaming chat and unread
-                controls land in Phase 3.
-              </p>
+              <div
+                class="flex max-w-md flex-col items-center gap-2 rounded-xl border border-border/60 bg-card/60 px-8 py-6"
+              >
+                <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="lg" />
+                <h1 class="mt-1 text-sm font-semibold text-foreground">{activeBot.name}</h1>
+                <Badge variant="outline" size="xs" class="font-mono">{activeBot.model}</Badge>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  Persistent desktop chat stream lands in Phase 3.
+                </p>
+              </div>
             </section>
           {:else if consoleStore.activeTab === 'stats'}
             <EmptyState
@@ -282,16 +330,36 @@
         </Pane>
 
         {#if consoleStore.surface === 'bot' && activeBot && consoleStore.settingsOpen}
-          <aside
-            class="flex w-80 shrink-0 flex-col border-l border-border bg-background p-4"
-            aria-label="Bot settings"
-            data-testid="bot-settings-drawer"
+          <SidebarProvider
+            open={true}
+            onOpenChange={(nextOpen) => {
+              if (!nextOpen) consoleStore.settingsOpen = false
+            }}
+            style="--sidebar-width: 22rem;"
+            class="h-full min-h-0 w-auto"
           >
-            <h2 class="text-xs font-semibold text-foreground">{activeBot.name} settings</h2>
-            <p class="mt-2 text-xs text-muted-foreground">
-              General (model, appearance, SOUL.md, skills) and Connections tabs land in Phase 4.
-            </p>
-          </aside>
+            <Sidebar
+              collapsible="offcanvas"
+              side="right"
+              aria-label="Bot settings"
+              data-testid="bot-settings-drawer"
+              class="h-full border-l border-border bg-card"
+            >
+              <div class="flex h-full flex-col">
+                <div class="border-b border-border bg-sidebar px-4 py-2.5">
+                  <p
+                    class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Bot Settings
+                  </p>
+                  <h2 class="mt-0.5 text-xs font-semibold text-foreground">{activeBot.name}</h2>
+                </div>
+                <div class="p-4 text-xs text-muted-foreground">
+                  General (model, appearance, SOUL.md, skills) and Connections tabs land in Phase 4.
+                </div>
+              </div>
+            </Sidebar>
+          </SidebarProvider>
         {/if}
       </div>
 

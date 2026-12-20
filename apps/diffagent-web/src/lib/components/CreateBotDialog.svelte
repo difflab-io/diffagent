@@ -1,6 +1,22 @@
 <script lang="ts">
   import type { AvatarShape, CreateBotInput } from 'diffagent-db'
-  import { Button, Input } from '@cloudvoyant/helical-svelte'
+  import {
+    Button,
+    Dialog,
+    DialogBackdrop,
+    DialogContent,
+    DialogDescription,
+    DialogDismiss,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    Field,
+    FieldLabel,
+    Input,
+    Notice,
+    ToggleGroup,
+    ToggleGroupItem,
+  } from '@cloudvoyant/helical-svelte'
   import X from 'lucide-svelte/icons/x'
   import BotAvatarBadge from './BotAvatarBadge.svelte'
 
@@ -74,41 +90,35 @@
 </script>
 
 {#if open}
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
-    role="presentation"
-    data-testid="create-bot-backdrop"
-    onclick={(event) => {
-      if (event.target === event.currentTarget) handleClose()
+  <Dialog
+    open={true}
+    onOpenChange={({ open: nextOpen }) => {
+      if (!nextOpen) handleClose()
     }}
   >
-    <div
-      class="w-full max-w-md rounded-xl border border-border bg-background p-5 text-foreground shadow-xl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-bot-heading"
-      data-testid="create-bot-dialog"
-    >
-      <div class="flex items-center justify-between">
-        <h2 id="create-bot-heading" class="text-sm font-semibold">New bot</h2>
-        <button
-          type="button"
-          class="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="Close dialog"
-          onclick={handleClose}
-        >
-          <X size={15} />
-        </button>
-      </div>
+    <DialogBackdrop />
+    <DialogContent class="max-w-md" data-testid="create-bot-dialog">
+      <DialogHeader class="flex flex-row items-start justify-between gap-2">
+        <div class="flex flex-col gap-0.5">
+          <DialogTitle class="text-sm font-semibold">New bot</DialogTitle>
+          <DialogDescription class="text-xs text-muted-foreground">
+            Scaffolds <code>SOUL.md</code> and <code>skills/</code> in your local Diffagent directory.
+          </DialogDescription>
+        </div>
+        <DialogDismiss aria-label="Close dialog">
+          <X size={14} />
+        </DialogDismiss>
+      </DialogHeader>
 
-      <form class="mt-4 flex flex-col gap-4" onsubmit={handleSubmit}>
-        <div class="flex justify-center py-2">
+      <form class="mt-3 flex flex-col gap-3.5" onsubmit={handleSubmit}>
+        <div class="flex justify-center rounded-lg border border-border/60 bg-muted/20 py-3">
           <BotAvatarBadge name={name || 'New Bot'} avatar={previewAvatar} size="lg" />
         </div>
 
-        <label class="flex flex-col gap-1.5">
-          <span class="text-xs font-medium text-foreground">Name</span>
+        <Field>
+          <FieldLabel class="text-[11px] font-medium">Name</FieldLabel>
           <Input
+            size="sm"
             value={name}
             oninput={(event) => {
               name = event.currentTarget.value
@@ -117,76 +127,80 @@
             data-testid="create-bot-name-input"
             autofocus
           />
-        </label>
+        </Field>
 
-        <div class="flex flex-col gap-1.5">
-          <span class="text-xs font-medium text-foreground">Avatar shape</span>
-          <div class="grid grid-cols-5 gap-2">
+        <Field>
+          <FieldLabel class="text-[11px] font-medium">Avatar shape</FieldLabel>
+          <ToggleGroup
+            value={[shape]}
+            multiple={false}
+            aria-label="Avatar shape"
+            class="grid grid-cols-5 gap-1.5"
+            onValueChange={({ value: next }) => {
+              const candidate = next[0] as AvatarShape | undefined
+              if (candidate) shape = candidate
+            }}
+          >
             {#each SHAPES as item (item)}
-              <button
-                type="button"
-                class="flex flex-col items-center justify-center gap-1 rounded-lg border p-2 text-[11px] capitalize transition-colors {shape ===
-                item
-                  ? 'border-primary bg-accent/60 text-foreground'
-                  : 'border-border bg-background text-muted-foreground hover:bg-accent/40'}"
+              <ToggleGroupItem
+                value={item}
+                variant="outline"
+                size="sm"
                 data-testid="create-bot-shape-{item}"
-                aria-pressed={shape === item}
-                onclick={() => {
-                  shape = item
-                }}
+                class="h-11 justify-center p-1.5"
               >
                 <BotAvatarBadge
                   name={name || 'DA'}
                   avatar={{ ...previewAvatar, shape: item }}
                   size="sm"
                 />
-              </button>
+              </ToggleGroupItem>
             {/each}
-          </div>
-        </div>
+          </ToggleGroup>
+        </Field>
 
-        <div class="flex flex-col gap-1.5">
-          <span class="text-xs font-medium text-foreground">Color</span>
-          <div class="flex items-center gap-2">
+        <Field>
+          <FieldLabel class="text-[11px] font-medium">Color</FieldLabel>
+          <ToggleGroup
+            value={[String(colorIndex)]}
+            multiple={false}
+            aria-label="Bot color"
+            class="flex flex-wrap items-center gap-1.5"
+            onValueChange={({ value: next }) => {
+              const parsed = Number(next[0])
+              if (!Number.isNaN(parsed)) colorIndex = parsed
+            }}
+          >
             {#each COLOR_SWATCHES as swatch, idx (swatch.primary)}
-              <button
-                type="button"
-                class="h-7 w-7 rounded-full transition-transform {colorIndex === idx
-                  ? 'scale-105 ring-2 ring-foreground ring-offset-2 ring-offset-background'
-                  : 'hover:scale-105'}"
-                style="background-color: {swatch.primary}"
+              <ToggleGroupItem
+                value={String(idx)}
+                variant="outline"
+                size="sm"
                 aria-label="Color {swatch.label}"
-                aria-pressed={colorIndex === idx}
+                title={swatch.label}
                 data-testid="create-bot-color-{swatch.label.toLowerCase()}"
-                onclick={() => {
-                  colorIndex = idx
-                }}
-              ></button>
+                class="size-7 rounded-full p-0 {colorIndex === idx
+                  ? 'ring-2 ring-ring ring-offset-2 ring-offset-background'
+                  : ''}"
+              >
+                <span class="block size-4 rounded-full" style="background-color: {swatch.primary}"
+                ></span>
+              </ToggleGroupItem>
             {/each}
-          </div>
-        </div>
-
-        <p class="text-[11px] text-muted-foreground">
-          Scaffolds <code>SOUL.md</code> and <code>skills/</code> inside your local Diffagent agents directory
-          automatically.
-        </p>
+          </ToggleGroup>
+        </Field>
 
         {#if errorMessage}
-          <p
-            class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            role="alert"
-          >
-            {errorMessage}
-          </p>
+          <Notice variant="error">{errorMessage}</Notice>
         {/if}
 
-        <div class="mt-1 flex items-center justify-end gap-2">
+        <DialogFooter class="mt-1">
           <Button type="button" variant="outline" size="sm" onclick={handleClose}>Cancel</Button>
           <Button type="submit" size="sm" disabled={!canSubmit} data-testid="create-bot-submit">
             {submitting ? 'Creating…' : 'Create bot'}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
-    </div>
-  </div>
+    </DialogContent>
+  </Dialog>
 {/if}

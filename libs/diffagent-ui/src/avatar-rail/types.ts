@@ -37,6 +37,12 @@ export interface AvatarRailProps extends AvatarRailVariants {
   userLabel?: string
   /** Callback invoked when the user clicks the bottom-left user avatar button. */
   onOpenUserMenu?: () => void
+  /** Optional controlled open state when rendering a Helical `Popover` user menu. */
+  userMenuOpen?: boolean
+  /** Optional open-state callback for the Helical `Popover` user menu. */
+  onUserMenuOpenChange?: (open: boolean) => void
+  /** Optional Helical `Popover` content snippet rendered for the user account menu. */
+  userMenu?: Snippet
   /** Custom avatar renderer receiving each `AvatarRailItem`. */
   renderAvatar?: Snippet<[AvatarRailItem]>
   /** Optional class override merged onto the root `<nav>` element. */

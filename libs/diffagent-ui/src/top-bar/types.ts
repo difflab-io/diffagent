@@ -13,6 +13,8 @@ export interface TopBarTab {
 export interface TopBarProps extends TopBarVariants {
   /** Brand label shown beside the logo on the left side. */
   brandLabel?: string
+  /** Optional brand mark snippet rendered beside `brandLabel`. */
+  brandIcon?: Snippet
   /** Active entity title shown beside the brand divider, or omitted on empty home. */
   title?: string | null
   /** Optional subtle badge shown next to the active title (for example `Local`). */

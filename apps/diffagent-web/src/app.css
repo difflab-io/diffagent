@@ -1,11 +1,15 @@
 @import 'tailwindcss';
 @import '@cloudvoyant/helical-ui/theme.css';
+@import '@cloudvoyant/helical-ui/themes.css';
 @import '@cloudvoyant/helical-ui/components.css';
 @source '../../../libs/diffagent-ui/src';
-@source '../../../node_modules/@cloudvoyant/helical-svelte/dist';
-@source '../../../node_modules/@cloudvoyant/helical-ui';
+@source '../node_modules/@cloudvoyant/helical-svelte/dist/**/*.svelte';
+@source '../node_modules/@cloudvoyant/helical-ui/dist/index.js';
+@source '../../../node_modules/@cloudvoyant/helical-svelte/dist/**/*.svelte';
+@source '../../../node_modules/@cloudvoyant/helical-ui/dist/index.js';
 
 :root {
+  color-scheme: light;
   font-family:
     Inter,
     ui-sans-serif,
@@ -16,29 +20,21 @@
   font-synthesis: none;
   color: var(--foreground);
   background: var(--background);
-  --base-font-size: 16px;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  min-height: 100%;
   min-width: 480px;
   background: var(--background);
   color: var(--foreground);
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: default;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
 }
