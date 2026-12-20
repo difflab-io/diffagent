@@ -54,8 +54,8 @@ test.describe.serial(
         const dialog = page.getByTestId('create-bot-dialog')
         await expect(dialog).toBeVisible()
         await page.getByTestId('create-bot-name-input').fill('Incident Helper')
-        await page.getByTestId('create-bot-shape-hex').click()
-        await page.getByTestId('create-bot-color-emerald').click()
+        await page.getByTestId('avatar-option-bot-03').click()
+        await page.getByTestId('avatar-primary-swatch-emerald').click()
         await desktop.saveScreenshot('02-create-bot-dialog')
 
         await page.getByTestId('create-bot-submit').click()

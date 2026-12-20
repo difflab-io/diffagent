@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { renderAvatarSvg } from 'diffagent-avatar'
   import type { AvatarSpec } from 'diffagent-db'
 
   // Props ---------------------------------------------------------------------
@@ -10,43 +11,35 @@
   let { name, avatar, size = 'md' }: BotAvatarBadgeProps = $props()
 
   // State ---------------------------------------------------------------------
-  const initials = $derived.by(() => {
-    const words = name.trim().split(/\s+/).filter(Boolean)
-    if (words.length >= 2) {
-      return `${words[0]![0] ?? ''}${words[1]![0] ?? ''}`.toUpperCase()
-    }
-    return name.trim().slice(0, 2).toUpperCase() || 'DA'
-  })
-
-  const sizeClass = $derived(
-    size === 'sm' ? 'h-6 w-6 text-[10px]' : size === 'lg' ? 'h-14 w-14 text-lg' : 'h-9 w-9 text-xs',
+  const pixelSize = $derived(size === 'sm' ? 22 : size === 'lg' ? 48 : 32)
+  const containerClass = $derived(
+    size === 'sm'
+      ? 'h-6 w-6 rounded-lg'
+      : size === 'lg'
+        ? 'h-14 w-14 rounded-2xl'
+        : 'h-9 w-9 rounded-xl',
   )
-
-  const shapeClass = $derived.by(() => {
-    switch (avatar.shape) {
-      case 'circle':
-        return 'rounded-full'
-      case 'diamond':
-        return 'rounded-md rotate-45'
-      case 'hex':
-        return 'rounded-lg'
-      case 'triangle':
-        return 'rounded-md'
-      default:
-        return 'rounded-xl'
-    }
-  })
-
-  const innerRotateClass = $derived(avatar.shape === 'diamond' ? '-rotate-45' : '')
+  const svgMarkup = $derived(
+    renderAvatarSvg(
+      {
+        id: avatar.id,
+        primaryColor: avatar.primaryColor,
+        secondaryColor: avatar.secondaryColor,
+      },
+      pixelSize,
+    ),
+  )
 </script>
 
 <span
-  class="inline-flex shrink-0 items-center justify-center font-semibold text-white shadow-xs select-none {sizeClass} {shapeClass}"
-  style="background-color: {avatar.primaryColor}"
+  class="inline-flex shrink-0 items-center justify-center overflow-hidden border border-border/80 bg-muted/40 shadow-2xs select-none {containerClass}"
   data-slot="bot-avatar-badge"
   data-avatar-id={avatar.id}
-  data-avatar-shape={avatar.shape ?? 'squircle'}
+  data-primary-color={avatar.primaryColor}
+  data-secondary-color={avatar.secondaryColor}
+  title={name}
   aria-hidden="true"
 >
-  <span class={innerRotateClass}>{initials}</span>
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  {@html svgMarkup}
 </span>
