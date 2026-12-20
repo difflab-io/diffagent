@@ -46,7 +46,7 @@
       <div class="relative flex items-center">
         {#if isActive}
           <span
-            class="absolute -left-2 h-4 w-0.5 rounded-r-full bg-primary"
+            class="absolute -left-2 h-5 w-0.5 rounded-r-full bg-foreground"
             aria-hidden="true"
             data-slot="avatar-rail-indicator"
           ></span>
@@ -69,7 +69,7 @@
 
             {#if (item.unreadCount ?? 0) > 0}
               <span
-                class="absolute -top-1 -right-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 font-mono text-[10px] font-semibold leading-none text-destructive-foreground tabular-nums shadow-xs"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 font-mono text-[10px] font-semibold leading-none text-destructive-foreground tabular-nums ring-2 ring-sidebar"
                 data-testid="rail-unread-{item.id}"
                 aria-label="{item.unreadCount} unread messages"
               >
@@ -77,7 +77,7 @@
               </span>
             {:else if item.status === 'online'}
               <span
-                class="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-sidebar bg-emerald-500"
+                class="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-sidebar"
                 aria-hidden="true"
               ></span>
             {/if}

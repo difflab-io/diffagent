@@ -180,7 +180,7 @@
                 title={swatch.label}
                 data-testid="create-bot-color-{swatch.label.toLowerCase()}"
                 class="size-7 rounded-full p-0 {colorIndex === idx
-                  ? 'ring-2 ring-ring ring-offset-2 ring-offset-background'
+                  ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
                   : ''}"
               >
                 <span class="block size-4 rounded-full" style="background-color: {swatch.primary}"
@@ -195,7 +195,9 @@
         {/if}
 
         <DialogFooter class="mt-1">
-          <Button type="button" variant="outline" size="sm" onclick={handleClose}>Cancel</Button>
+          <Button type="button" variant="outline" color="secondary" size="sm" onclick={handleClose}>
+            Cancel
+          </Button>
           <Button type="submit" size="sm" disabled={!canSubmit} data-testid="create-bot-submit">
             {submitting ? 'Creating…' : 'Create bot'}
           </Button>

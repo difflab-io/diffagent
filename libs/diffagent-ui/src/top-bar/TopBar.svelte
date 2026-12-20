@@ -48,7 +48,7 @@
           {title}
         </span>
         {#if badge}
-          <Badge variant="outline" size="xs">{badge}</Badge>
+          <Badge variant="subtle" color="secondary" size="xs">{badge}</Badge>
         {/if}
       </HStack>
     {/if}

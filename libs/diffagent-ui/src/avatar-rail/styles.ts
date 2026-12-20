@@ -1,9 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 
-/** Grouped CVA style definitions for `AvatarRail` slots aligned to Helical sidebar tokens. */
+/** Grouped CVA style definitions for `AvatarRail` slots with calm neutral selection. */
 export const avatarRailStyles = {
   root: cva(
-    'helical-avatar-rail flex h-full w-13 shrink-0 flex-col items-center justify-between border-r border-border bg-sidebar py-2 text-sidebar-foreground select-none',
+    'helical-avatar-rail flex h-full w-13 shrink-0 flex-col items-center justify-between border-r border-border bg-sidebar py-2.5 text-sidebar-foreground select-none',
     {
       variants: {
         density: {
@@ -17,12 +17,12 @@ export const avatarRailStyles = {
     },
   ),
   itemButton: cva(
-    'group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    'group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
     {
       variants: {
         active: {
-          true: 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-ring',
-          false: 'opacity-85 hover:bg-sidebar-accent/70 hover:opacity-100',
+          true: 'bg-muted text-foreground',
+          false: 'opacity-80 hover:bg-muted/70 hover:opacity-100',
         },
       },
       defaultVariants: {
@@ -31,14 +31,14 @@ export const avatarRailStyles = {
     },
   ),
   createButton: cva(
-    'flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-dashed border-sidebar-border text-muted-foreground transition-colors hover:border-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+    'flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/70 hover:text-foreground',
   ),
   footerButton: cva(
-    'flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+    'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground',
     {
       variants: {
         active: {
-          true: 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-sidebar-border',
+          true: 'bg-muted text-foreground',
           false: '',
         },
       },

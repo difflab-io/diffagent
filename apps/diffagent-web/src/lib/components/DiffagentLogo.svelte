@@ -1,4 +1,58 @@
 <script lang="ts">
+  // Constants -----------------------------------------------------------------
+  const MASCOT_ROWS: readonly string[] = [
+    '...OO......OO...',
+    '..OSAO....OSAO..',
+    '...OSSO..OSSO...',
+    '....OSSOOSSO....',
+    '.....OSSSSO.....',
+    '..OOOOOSSOOOOO..',
+    '.OPPPPPPPPPPPPO.',
+    'OPSSSSSSSSSSSSPO',
+    'OPSEEEEEEEEEESPO',
+    'OPSEAAEEEEAAESPO',
+    'OPSEASEEEEASESPO',
+    'OPSEEESAASEEESPO',
+    'OPSSSSSSSSSSSSPO',
+    '.ODDSDDDDDDSDDO.',
+    '..ODDDSDDSDDDO..',
+    '...OOOOSSOOOO...',
+  ]
+
+  const PALETTE: Readonly<Record<string, string>> = {
+    O: '#18181b',
+    P: '#7c3aed',
+    S: '#ddd6fe',
+    A: '#ffffff',
+    E: '#0f172a',
+    D: '#5b21b6',
+  }
+
+  interface PixelRect {
+    x: number
+    y: number
+    w: number
+    fill: string
+  }
+
+  const PIXEL_RECTS: readonly PixelRect[] = MASCOT_ROWS.flatMap((row, y) => {
+    const rects: PixelRect[] = []
+    let x = 0
+    while (x < row.length) {
+      const slot = row[x]!
+      const fill = PALETTE[slot]
+      if (!fill) {
+        x += 1
+        continue
+      }
+      let end = x + 1
+      while (end < row.length && row[end] === slot) end += 1
+      rects.push({ x, y, w: end - x, fill })
+      x = end
+    }
+    return rects
+  })
+
   // Props ---------------------------------------------------------------------
   interface DiffagentLogoProps {
     class?: string
@@ -15,33 +69,7 @@
   aria-hidden="true"
   data-testid="diffagent-logo"
 >
-  <g fill="var(--primary)">
-    <rect x="7" y="0" width="2" height="1" />
-    <rect x="6" y="1" width="4" height="1" />
-    <rect x="5" y="2" width="6" height="1" />
-    <rect x="4" y="3" width="8" height="1" />
-    <rect x="3" y="4" width="10" height="1" />
-    <rect x="2" y="5" width="12" height="1" />
-    <rect x="1" y="6" width="14" height="1" />
-    <rect x="0" y="7" width="16" height="2" />
-    <rect x="1" y="9" width="14" height="1" />
-    <rect x="2" y="10" width="12" height="1" />
-    <rect x="3" y="11" width="10" height="1" />
-    <rect x="4" y="12" width="8" height="1" />
-    <rect x="5" y="13" width="6" height="1" />
-    <rect x="6" y="14" width="4" height="1" />
-    <rect x="7" y="15" width="2" height="1" />
-  </g>
-  <g fill="var(--primary-foreground)">
-    <rect x="7" y="1" width="2" height="2" />
-    <rect x="6" y="4" width="4" height="2" fill-opacity="0.35" />
-    <rect x="4" y="4" width="2" height="2" />
-    <rect x="10" y="4" width="2" height="2" />
-    <rect x="5" y="6" width="1" height="1" />
-    <rect x="10" y="6" width="1" height="1" />
-    <rect x="6" y="7" width="1" height="1" />
-    <rect x="9" y="7" width="1" height="1" />
-    <rect x="6" y="8" width="4" height="3" />
-    <rect x="7" y="11" width="2" height="2" />
-  </g>
+  {#each PIXEL_RECTS as rect (`${rect.x}-${rect.y}`)}
+    <rect x={rect.x} y={rect.y} width={rect.w} height="1" fill={rect.fill} />
+  {/each}
 </svg>

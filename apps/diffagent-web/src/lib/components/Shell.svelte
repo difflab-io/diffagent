@@ -10,8 +10,6 @@
     LightSwitch,
     Notice,
     Pane,
-    Sidebar,
-    SidebarProvider,
     WhichKey,
     WhichKeyProvider,
     themeService,
@@ -92,10 +90,7 @@
   )
 
   const activeBot = $derived(consoleStore.activeBot)
-  const topBarTitle = $derived(
-    consoleStore.surface === 'connectors' ? 'Connectors' : (activeBot?.name ?? null),
-  )
-  const topBarBadge = $derived(consoleStore.surface === 'bot' && activeBot ? 'Local' : null)
+  const topBarTitle = $derived(consoleStore.surface === 'connectors' ? 'Connectors' : null)
   const topBarTabs = $derived(consoleStore.surface === 'bot' && activeBot ? WORKSPACE_TABS : [])
 
   // Lifecycle -----------------------------------------------------------------
@@ -175,28 +170,24 @@
       <TopBar
         brandLabel="diffagent"
         title={topBarTitle}
-        badge={topBarBadge}
         tabs={topBarTabs}
         activeTab={consoleStore.activeTab}
         onTabChange={handleTabChange}
       >
         {#snippet brandIcon()}
-          <DiffagentLogo class="size-4.5" />
-        {/snippet}
-
-        {#snippet avatar()}
-          {#if consoleStore.surface === 'bot' && activeBot}
-            <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="sm" />
-          {/if}
+          <DiffagentLogo class="size-5" />
         {/snippet}
 
         {#snippet actions()}
           {#if consoleStore.surface === 'bot' && activeBot}
             <Button
               type="button"
-              variant={consoleStore.settingsOpen ? 'solid' : 'outline'}
+              variant="outline"
+              color="secondary"
               size="sm"
-              class="h-6 gap-1 px-2 text-[11px]"
+              class="h-6 gap-1.5 px-2 text-[11px] {consoleStore.settingsOpen
+                ? 'border-foreground/20 bg-muted text-foreground'
+                : 'border-border bg-background text-muted-foreground hover:text-foreground'}"
               data-testid="top-bar-settings"
               aria-pressed={consoleStore.settingsOpen}
               onclick={() => consoleStore.toggleSettings()}
@@ -250,9 +241,10 @@
               <Button
                 type="button"
                 variant="text"
+                color="secondary"
                 size="sm"
                 role="menuitem"
-                class="mt-1 h-7 w-full justify-start px-2 text-xs font-normal"
+                class="mt-1 h-7 w-full justify-start px-2 text-xs font-normal text-foreground"
                 onclick={() => consoleStore.openUserSettings()}
               >
                 User settings
@@ -281,7 +273,7 @@
           {:else if consoleStore.surface === 'connectors'}
             <EmptyState
               title="Connectors"
-              description="Square-tile Connectors hub and custom MCP registration land in Phase 6."
+              description="Connectors hub and custom MCP registration land in Phase 6."
             />
           {:else if !activeBot}
             <EmptyState
@@ -310,7 +302,9 @@
               >
                 <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="lg" />
                 <h1 class="mt-1 text-sm font-semibold text-foreground">{activeBot.name}</h1>
-                <Badge variant="outline" size="xs" class="font-mono">{activeBot.model}</Badge>
+                <Badge variant="subtle" color="secondary" size="xs" class="font-mono">
+                  {activeBot.model}
+                </Badge>
                 <p class="mt-1 text-xs text-muted-foreground">
                   Persistent desktop chat stream lands in Phase 3.
                 </p>
@@ -330,36 +324,19 @@
         </Pane>
 
         {#if consoleStore.surface === 'bot' && activeBot && consoleStore.settingsOpen}
-          <SidebarProvider
-            open={true}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) consoleStore.settingsOpen = false
-            }}
-            style="--sidebar-width: 22rem;"
-            class="h-full min-h-0 w-auto"
+          <aside
+            class="flex w-96 shrink-0 flex-col overflow-hidden border-l border-border bg-card text-foreground"
+            aria-label="Bot settings"
+            data-testid="bot-settings-drawer"
           >
-            <Sidebar
-              collapsible="offcanvas"
-              side="right"
-              aria-label="Bot settings"
-              data-testid="bot-settings-drawer"
-              class="h-full border-l border-border bg-card"
-            >
-              <div class="flex h-full flex-col">
-                <div class="border-b border-border bg-sidebar px-4 py-2.5">
-                  <p
-                    class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
-                  >
-                    Bot Settings
-                  </p>
-                  <h2 class="mt-0.5 text-xs font-semibold text-foreground">{activeBot.name}</h2>
-                </div>
-                <div class="p-4 text-xs text-muted-foreground">
-                  General (model, appearance, SOUL.md, skills) and Connections tabs land in Phase 4.
-                </div>
-              </div>
-            </Sidebar>
-          </SidebarProvider>
+            <div class="border-b border-border bg-sidebar px-4 py-2.5">
+              <p class="text-xs font-medium text-muted-foreground">Bot settings</p>
+              <h2 class="mt-0.5 text-sm font-semibold text-foreground">{activeBot.name}</h2>
+            </div>
+            <div class="p-4 text-xs text-muted-foreground">
+              General (model, appearance, SOUL.md, skills) and Connections tabs land in Phase 4.
+            </div>
+          </aside>
         {/if}
       </div>
 

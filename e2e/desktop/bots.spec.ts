@@ -65,7 +65,10 @@ test.describe(
         ])
 
         // Assert
-        await expect(page.getByTestId('top-bar-title')).toHaveText('Incident Helper')
+        await expect(page.getByTestId('rail-bot-incident-helper')).toHaveAttribute(
+          'data-active',
+          'true',
+        )
         await expect(page.getByTestId('top-tab-chat')).toHaveAttribute('aria-selected', 'true')
         await expect(page.getByTestId('bot-chat-pane')).toContainText('Incident Helper')
         expect(afterPayload.bots.map((bot) => bot.slug)).toEqual(['incident-helper'])
@@ -84,14 +87,13 @@ test.describe('given seeded bots in the avatar rail', { tag: ['@desktop', '@bots
     desktop,
   }) => {
     // Arrange
-    await expect(page.getByTestId('top-bar-title')).toHaveText('Support Triage')
+    await expect(page.getByTestId('rail-bot-support-triage')).toHaveAttribute('data-active', 'true')
 
     // Act
     await page.getByTestId('rail-bot-pr-curator').click()
     await desktop.saveScreenshot('04-switched-bot')
 
     // Assert
-    await expect(page.getByTestId('top-bar-title')).toHaveText('PR Curator')
     await expect(page.getByTestId('rail-bot-pr-curator')).toHaveAttribute('data-active', 'true')
     await expect(page.getByTestId('bot-chat-pane')).toContainText('PR Curator')
   })
