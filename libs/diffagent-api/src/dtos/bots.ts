@@ -1,4 +1,5 @@
 import {
+  botConnectionPolicySchema,
   botRecordSchema,
   botSkillRecordSchema,
   createBotInputSchema,
@@ -39,9 +40,15 @@ export const skillResponseSchema = z.strictObject({
   skill: botSkillRecordSchema,
 })
 
+/** Request DTO for `PATCH /api/bots/:botId/connections`. */
+export const updateBotConnectionsRequestSchema = z.strictObject({
+  connections: z.array(botConnectionPolicySchema),
+})
+
 // Types -----------------------------------------------------------------------
 export type BotListResponseDto = z.infer<typeof botListResponseSchema>
 export type BotResponseDto = z.infer<typeof botResponseSchema>
 export type SkillListResponseDto = z.infer<typeof skillListResponseSchema>
 export type PutSkillRequestDto = z.infer<typeof putSkillRequestSchema>
 export type SkillResponseDto = z.infer<typeof skillResponseSchema>
+export type UpdateBotConnectionsRequestDto = z.infer<typeof updateBotConnectionsRequestSchema>

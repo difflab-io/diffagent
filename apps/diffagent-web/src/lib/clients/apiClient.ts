@@ -1,6 +1,7 @@
 import type {
   ApprovalDecision,
   ApprovalRequest,
+  BotConnectionPolicy,
   BotRecord,
   BotSkillRecord,
   ChatMessageRecord,
@@ -155,6 +156,18 @@ export class ApiClient {
   /** Patch General metadata, avatar, or `SOUL.md` on a bot. */
   async updateBot(botId: string, patch: UpdateBotInput): Promise<BotPayload> {
     return await this.requestJson<BotPayload>('PATCH', `/bots/${encodeURIComponent(botId)}`, patch)
+  }
+
+  /** Replace per-bot connector enablement and tool approval policies. */
+  async updateBotConnections(
+    botId: string,
+    connections: BotConnectionPolicy[],
+  ): Promise<BotPayload> {
+    return await this.requestJson<BotPayload>(
+      'PATCH',
+      `/bots/${encodeURIComponent(botId)}/connections`,
+      { connections },
+    )
   }
 
   /** Delete a bot and remove its local agent directory. */

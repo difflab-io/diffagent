@@ -21,6 +21,7 @@ export {
   streamChatRequestSchema,
   testingIncomingReplySchema,
   testingResetRequestSchema,
+  updateBotConnectionsRequestSchema,
   updateBotRequestSchema,
   type ApiErrorResponseDto,
   type BotListResponseDto,
@@ -37,6 +38,7 @@ export {
   type StreamChatRequestDto,
   type TestingIncomingReplyDto,
   type TestingResetRequestDto,
+  type UpdateBotConnectionsRequestDto,
 } from './dtos/index.js'
 export {
   diffagentApiEnvSchema,

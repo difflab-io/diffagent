@@ -1,5 +1,6 @@
 import type { BotDiskStore } from 'diffagent-bot'
 import type {
+  BotConnectionPolicy,
   BotRecord,
   BotSkillRecord,
   CreateBotInput,
@@ -97,6 +98,23 @@ export class BotService {
     }
     await this.botStore.deleteBotDir(botId)
     this.logger.info('bot.deleted {botId}', { botId })
+  }
+
+  /** Replace per-bot connector enablement and tool approval policies. */
+  async updateConnections(
+    botId: string,
+    connections: BotConnectionPolicy[],
+  ): Promise<{ bot: BotRecord; agentDir: string }> {
+    const agentDir = this.botStore.resolveBotDir(botId)
+    const updated = await this.db.updateBotConnections(botId, connections)
+    if (!updated) {
+      throw new ApiHttpError(404, 'not_found', `Bot "${botId}" not found`)
+    }
+    this.logger.info('bot.connections.updated {botId} {count}', {
+      botId: updated.id,
+      count: connections.length,
+    })
+    return { bot: updated, agentDir }
   }
 
   /** List skills stored under `$DIFFAGENT_HOME/agents/{botId}/skills/{skillName}/SKILL.md`. */
