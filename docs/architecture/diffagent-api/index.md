@@ -21,53 +21,59 @@ flowchart LR
         E2E["e2e/desktop (Playwright fixtures)"]
     end
     subgraph Module["libs/diffagent-api"]
+        ENV["env.ts\nApiEnv + c12/Zod config"]
+        ERR["error.ts\nApiHttpError + ApiConfigError"]
         MW["middleware/\nlogging, version, error"]
         ROUTES["routes/\nhealth, bots, testing, openapi"]
         SERVICES["services/\nBotService, AgentFsStore, VersionService"]
         DTOS["dtos/\nZod request/response schemas"]
-        LOG["logging.ts\nLogLayer + LogTape JSONL and UTF-8 pretty log"]
         MW --> ROUTES
         ROUTES --> SERVICES
         ROUTES --> DTOS
-        MW --> LOG
+        MW --> ERR
+        SERVICES --> ERR
     end
     subgraph Deps["Callees and core deps"]
+        TSUTILS["libs/tsutils (server/logging, zodx)"]
         DB["libs/diffagent-db"]
         DISK["$DIFFAGENT_HOME/agents/{slug}/"]
-        HONO["hono + hono-openapi"]
+        HONO["hono + hono-openapi + c12"]
     end
     WEB -->|"HTTP JSON + SSE"| MW
     E2E -->|"HTTP JSON + SSE"| MW
+    ENV --> TSUTILS
+    ENV --> HONO
+    MW --> TSUTILS
     SERVICES --> DB
     SERVICES --> DISK
     ROUTES --> HONO
 ```
 
+- `env.ts` defines Hono's `ApiEnv` bindings and validates environment variables plus optional `diffagent.config.*` files with `c12` and Zod.
+- `error.ts` owns `ApiErrorCode`, `ApiHttpError`, and `ApiConfigError`.
 - `routes/` stays thin with `describeRoute`, Zod `validator`, and HTTP status codes.
-- `services/` owns business rules, `AgentFsStore` path-containment guards, and injectable loggers.
+- `services/` owns business rules, `AgentFsStore` path-containment guards, and injectable loggers from `tsutils/server/logging`.
 - `middleware/error.ts` annotates `error_code` on the active wide event for every `4xx` and `5xx` response.
-- `logging.ts` configures LogTape sinks once at server startup, emitting both JSONL (`api.log`) and UTF-8 color-badge pretty logs (`api.pretty.log`) with zero raw ANSI escape codes.
+- Runtime logs emit structured JSONL only through `tsutils/server/logging`; `e2e/common/pretty-log.ts` transforms JSONL logs into UTF-8 badge pretty logs for test inspection.
 
 ### Interfaces and Contracts
 
 ```ts
+export function loadApiEnv(options?: LoadApiEnvOptions): DiffagentApiConfig
+export function loadApiConfig(
+  cwd?: string,
+  options?: LoadApiEnvOptions,
+): Promise<DiffagentApiConfig>
 export function createApiApp(options?: CreateApiAppOptions): ApiAppInstance
 export function startApiServer(options?: StartApiServerOptions): Promise<RunningApiServer>
-
-export class AgentFsStore {
-  scaffoldAgent(slug: string, initialSoul: string): Promise<ScaffoldedAgentPaths>
-  readSoulOrNull(slug: string): Promise<string | null>
-  writeSoul(slug: string, content: string): Promise<string>
-  listSkills(slug: string): Promise<BotSkillRecord[]>
-  writeSkill(slug: string, skillName: string, content: string): Promise<BotSkillRecord>
-  deleteSkill(slug: string, skillName: string): Promise<boolean>
-}
 ```
 
 ## Implementation
 
 | Path                                 | Role                                                                |
 | ------------------------------------ | ------------------------------------------------------------------- |
+| `libs/diffagent-api/src/env.ts`      | Hono `ApiEnv` bindings and `c12`/Zod configuration loaders          |
+| `libs/diffagent-api/src/error.ts`    | `ApiErrorCode`, `ApiHttpError`, and `ApiConfigError`                |
 | `libs/diffagent-api/src/routes/`     | Hono route groups (`health.ts`, `bots.ts`, `testing.ts`, `docs.ts`) |
 | `libs/diffagent-api/src/services/`   | Domain services (`agent-fs.ts`, `bots.ts`, `version.ts`)            |
 | `libs/diffagent-api/src/dtos/`       | Request and response Zod DTO schemas                                |
@@ -77,5 +83,6 @@ export class AgentFsStore {
 ## References
 
 - [System architecture](../index.md).
+- [tsutils module architecture](../tsutils/index.md).
 - [diffagent-db module architecture](../diffagent-db/index.md).
 - [Environment variables](../../environment.md).

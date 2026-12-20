@@ -5,8 +5,8 @@ import type {
   DiffagentDbClient,
   UpdateBotInput,
 } from 'diffagent-db'
-import { createLibLogger, type Logger } from '../logging.js'
-import { ApiHttpError } from '../types.js'
+import { createLibLogger, type Logger } from 'tsutils/server/logging'
+import { ApiHttpError } from '../error.js'
 import type { AgentFsStore } from './agent-fs.js'
 
 // API -------------------------------------------------------------------------

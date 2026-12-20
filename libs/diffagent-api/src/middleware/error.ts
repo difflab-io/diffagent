@@ -1,7 +1,8 @@
 import type { Context, ErrorHandler } from 'hono'
-import { annotateWideEvent } from '../logging.js'
+import { annotateWideEvent } from 'tsutils/server/logging'
+import type { ApiEnv } from '../env.js'
+import { ApiHttpError } from '../error.js'
 import type { VersionService } from '../services/version.js'
-import { ApiHttpError, type ApiEnv } from '../types.js'
 
 // Helpers ---------------------------------------------------------------------
 function formatValidationMessage(error: unknown): string {

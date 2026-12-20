@@ -1,4 +1,4 @@
-import { getLogger } from '@logtape/logtape'
+import { createLibLogger } from 'tsutils/logging'
 import type { DiffagentDbClient, MockFixtureMode } from './client.js'
 import {
   buildDefaultSoul,
@@ -32,10 +32,10 @@ import {
   type SessionSummary,
   type UpdateBotInput,
   type UserSettingsRecord,
-} from './schemas.js'
+} from './models/index.js'
 
 // Constants -------------------------------------------------------------------
-const logger = getLogger(['diffagent', 'db'])
+const logger = createLibLogger(['db'])
 
 const DEFAULT_AVATAR_COLORS = [
   { primaryColor: '#2563eb', secondaryColor: '#93c5fd' },

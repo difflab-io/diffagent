@@ -1,6 +1,7 @@
 import type { MockFixtureMode } from 'diffagent-db'
-import { createApiApp, resolveHomeDir, type ApiAppInstance } from './app.js'
-import { configureAppLogger, createAppLogger, type DiffagentLogLevel } from './logging.js'
+import { configureAppLogger, createAppLogger, type DiffagentLogLevel } from 'tsutils/server/logging'
+import { createApiApp, type ApiAppInstance } from './app.js'
+import { loadApiConfig } from './env.js'
 
 // Types -----------------------------------------------------------------------
 /** Startup configuration for the standalone local Bun Hono API server. */
@@ -12,7 +13,6 @@ export interface StartApiServerOptions {
   testingEnabled?: boolean
   logLevel?: DiffagentLogLevel
   jsonlLogPath?: string
-  prettyLogPath?: string
   stderrLogs?: boolean
 }
 
@@ -29,37 +29,39 @@ export interface RunningApiServer {
 /**
  * Start the standalone local Bun HTTP server hosting the Diffagent Hono `/api` app.
  *
- * @param options - Bind address, isolated home directory, fixture mode, and log destinations.
+ * @param options - Bind address, isolated home directory, fixture mode, and JSONL log destination.
  * @returns Running server handle with `apiUrl` and graceful `stop()`.
  */
 export async function startApiServer(
   options: StartApiServerOptions = {},
 ): Promise<RunningApiServer> {
-  const host = options.host ?? '127.0.0.1'
-  const requestedPort = options.port ?? Number(process.env.DIFFAGENT_API_PORT ?? 1422)
-  const homeDir = resolveHomeDir(options.homeDir)
-  const fixture: MockFixtureMode =
-    options.fixture ?? (process.env.DIFFAGENT_API_FIXTURE === 'empty' ? 'empty' : 'seeded')
-  const testingEnabled = options.testingEnabled ?? process.env.DIFFAGENT_API_TESTING === '1'
+  const config = await loadApiConfig(process.cwd(), {
+    host: options.host,
+    port: options.port,
+    homeDir: options.homeDir,
+    fixture: options.fixture,
+    testingEnabled: options.testingEnabled,
+    logLevel: options.logLevel,
+    jsonlLogPath: options.jsonlLogPath,
+  })
 
   configureAppLogger({
-    level: options.logLevel,
+    level: config.logLevel,
     stderr: options.stderrLogs ?? true,
-    jsonlPath: options.jsonlLogPath ?? process.env.DIFFAGENT_API_LOG_PATH,
-    prettyPath: options.prettyLogPath ?? process.env.DIFFAGENT_API_PRETTY_LOG_PATH,
+    jsonlPath: config.jsonlLogPath,
   })
 
   const logger = createAppLogger(['api'])
-  let serverPort = requestedPort
+  let serverPort = config.port
   const instance = createApiApp({
-    homeDir,
-    fixture,
-    testingEnabled,
-    apiBaseUrl: `http://${host}:${serverPort}/api`,
+    homeDir: config.homeDir,
+    fixture: config.fixture,
+    testingEnabled: config.testingEnabled,
+    apiBaseUrl: `http://${config.host}:${serverPort}/api`,
     logger,
   })
 
-  if (fixture === 'seeded') {
+  if (config.fixture === 'seeded') {
     const bots = await instance.db.listBots()
     for (const bot of bots) {
       await instance.agentFs.scaffoldAgent(bot.slug, bot.soul)
@@ -67,21 +69,21 @@ export async function startApiServer(
   }
 
   const server = Bun.serve({
-    hostname: host,
-    port: requestedPort,
+    hostname: config.host,
+    port: config.port,
     fetch: instance.app.fetch,
   })
-  serverPort = server.port ?? requestedPort
-  const url = `http://${host}:${serverPort}`
+  serverPort = server.port ?? config.port
+  const url = `http://${config.host}:${serverPort}`
   const apiUrl = `${url}/api`
 
   logger
     .withMetadata({
       url,
       api_url: apiUrl,
-      home_dir: homeDir,
-      fixture,
-      testing_enabled: testingEnabled,
+      home_dir: config.homeDir,
+      fixture: config.fixture,
+      testing_enabled: config.testingEnabled,
     })
     .info('diffagent.api.started')
 

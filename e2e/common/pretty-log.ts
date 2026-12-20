@@ -1,11 +1,33 @@
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 
 // Constants -------------------------------------------------------------------
 // eslint-disable-next-line no-control-regex
-const ANSI_ESCAPE_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/
+const ANSI_ESCAPE_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/g
+
+const LEVEL_BADGES: Readonly<Record<string, string>> = {
+  trace: '⚪ TRACE',
+  debug: '🔵 DEBUG',
+  info: '🟢 INFO',
+  warn: '🟡 WARN',
+  warning: '🟡 WARN',
+  error: '🔴 ERROR',
+  fatal: '💥 FATAL',
+}
+
+const RESERVED_JSONL_KEYS = new Set(['@timestamp', 'timestamp', 'level', 'logger', 'message'])
 
 // Helpers ---------------------------------------------------------------------
+function stripAnsi(value: string): string {
+  return value.replace(ANSI_ESCAPE_PATTERN, '')
+}
+
+function formatFieldValue(value: unknown): string {
+  if (typeof value === 'string') return stripAnsi(value)
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return stripAnsi(JSON.stringify(value))
+}
+
 async function walkTree(dir: string, prefix: string, lines: string[]): Promise<void> {
   let entries
   try {
@@ -38,6 +60,69 @@ async function walkTree(dir: string, prefix: string, lines: string[]): Promise<v
 }
 
 // API -------------------------------------------------------------------------
+/**
+ * Transform one parsed LogTape JSONL object into a UTF-8 badge pretty-log line with zero ANSI escapes.
+ *
+ * @param record - Parsed JSONL log record written by the application server.
+ * @returns Formatted single line (`LEVEL|timestamp: [logger] message key=value`).
+ */
+export function formatJsonlRecordToPretty(record: Readonly<Record<string, unknown>>): string {
+  const rawLevel = typeof record.level === 'string' ? record.level.toLowerCase() : 'info'
+  const badge = LEVEL_BADGES[rawLevel] ?? '🟢 INFO'
+  const timestamp =
+    typeof record['@timestamp'] === 'string'
+      ? record['@timestamp']
+      : typeof record.timestamp === 'string'
+        ? record.timestamp
+        : new Date().toISOString()
+  const logger = typeof record.logger === 'string' ? record.logger : 'diffagent'
+  const message = typeof record.message === 'string' ? stripAnsi(record.message.trim()) : ''
+
+  const pairs: string[] = []
+  for (const [key, value] of Object.entries(record)) {
+    if (RESERVED_JSONL_KEYS.has(key) || value === undefined || value === null) continue
+    pairs.push(`${key}=${formatFieldValue(value)}`)
+  }
+  const body = pairs.length > 0 ? `${message} ${pairs.join(' ')}`.trim() : message
+  return `${badge}|${timestamp}: [${logger}] ${body}`
+}
+
+/**
+ * Transform a JSONL log file emitted by the API into a human-readable UTF-8 badge pretty log.
+ *
+ * @param jsonlPath - Source JSONL log file written by the server process.
+ * @param prettyPath - Destination `*.pretty.log` file for human verification.
+ * @returns Full rendered pretty-log text written to `prettyPath`.
+ */
+export async function transformJsonlToPrettyLog(
+  jsonlPath: string,
+  prettyPath: string,
+): Promise<string> {
+  let raw = ''
+  try {
+    raw = await readFile(jsonlPath, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+
+  const lines = raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return formatJsonlRecordToPretty(JSON.parse(line) as Record<string, unknown>)
+      } catch {
+        return stripAnsi(line)
+      }
+    })
+
+  const rendered = lines.length > 0 ? `${lines.join('\n')}\n` : ''
+  await mkdir(dirname(prettyPath), { recursive: true })
+  await writeFile(prettyPath, rendered, 'utf8')
+  return rendered
+}
+
 /**
  * Render a human-readable indented directory tree with explicit root location for E2E evidence.
  *
@@ -97,5 +182,5 @@ export async function writeTextSnapshot(
  * @returns `true` when zero raw ANSI escape codes appear.
  */
 export function hasNoAnsiEscapes(text: string): boolean {
-  return !ANSI_ESCAPE_PATTERN.test(text)
+  return !new RegExp(ANSI_ESCAPE_PATTERN.source).test(text)
 }

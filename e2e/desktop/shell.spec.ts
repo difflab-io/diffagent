@@ -167,8 +167,8 @@ test.describe(
         await desktop.savePayload('02-after-bots', afterBots)
         await desktop.saveAgentsTree('02-after-agents-tree', 'After creating bot and skill')
 
-        await expect.poll(() => readFile(desktop.apiPrettyLogPath, 'utf8')).toContain('/api/bots')
-        const prettyLog = await readFile(desktop.apiPrettyLogPath, 'utf8')
+        await expect.poll(() => readFile(desktop.apiLogPath, 'utf8')).toContain('/api/bots')
+        const prettyLog = await desktop.writePrettyLog()
 
         // Assert
         expect(healthRes.status).toBe(200)

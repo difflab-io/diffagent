@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { describeRoute } from 'hono-openapi'
 import { healthResponseSchema } from '../dtos/index.js'
 import type { VersionService } from '../services/index.js'
-import type { ApiEnv } from '../types.js'
+import type { ApiEnv } from '../env.js'
 import { jsonDoc } from './docs.js'
 
 // API -------------------------------------------------------------------------

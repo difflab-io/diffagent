@@ -17,7 +17,7 @@ import type {
   SessionSummary,
   UpdateBotInput,
   UserSettingsRecord,
-} from './schemas.js'
+} from './models/index.js'
 
 // Types -----------------------------------------------------------------------
 /** Reset mode supported by local mock database fixtures in development and E2E tests. */

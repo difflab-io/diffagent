@@ -2,11 +2,11 @@
 
 ## Overview
 
-`libs/diffagent-db` defines the structured persistence contract (`DiffagentDbClient`), Zod domain and Difflab-aligned metrics schemas, and the deterministic in-memory `MockDiffagentDbClient` used during local Diffagent UI development. Replacing mock storage with SQLite or Postgres requires only a new `DiffagentDbClient` implementation without altering Hono routes or SvelteKit clients.
+`libs/diffagent-db` defines the structured persistence contract (`DiffagentDbClient`), per-entity Zod domain models under `src/models/`, Difflab-aligned metrics schemas, and the deterministic in-memory `MockDiffagentDbClient` used during local Diffagent UI development. Replacing mock storage with SQLite or Postgres requires only a new `DiffagentDbClient` implementation without altering Hono routes or SvelteKit clients.
 
 ## Usage
 
-- Import `DiffagentDbClient` and Zod schemas from `diffagent-db` inside backend services and typed frontend clients.
+- Import `DiffagentDbClient`, domain models, and Zod schemas from `diffagent-db` (or `diffagent-db/models`) inside backend services and typed frontend clients.
 - Instantiate `MockDiffagentDbClient({ fixture: 'seeded' | 'empty', homeDir, apiBaseUrl })` for local development and isolated Playwright runs.
 - Call `db.reset('empty')` or `db.reset('seeded')` through the test-only reset route between E2E scenarios.
 
@@ -21,27 +21,28 @@ flowchart LR
         WEB["apps/diffagent-web (types only)"]
     end
     subgraph Module["libs/diffagent-db"]
-        SCHEMAS["schemas.ts\nZod models + Difflab-aligned metrics"]
+        MODELS["models/\nbot, message, session, metrics, connector, user-settings"]
         CLIENT["client.ts\nDiffagentDbClient interface"]
         MOCK["mock-client.ts\nMockDiffagentDbClient"]
         FIXTURES["fixtures.ts\nSeeded and empty states"]
         MOCK --> FIXTURES
-        MOCK --> SCHEMAS
-        CLIENT --> SCHEMAS
+        MOCK --> MODELS
+        CLIENT --> MODELS
     end
     subgraph Deps["Callees and core deps"]
         ZOD["zod"]
-        LOGTAPE["@logtape/logtape"]
+        TSUTILS["libs/tsutils (model, logging)"]
     end
     API --> CLIENT
     API --> MOCK
-    WEB --> SCHEMAS
-    SCHEMAS --> ZOD
-    MOCK --> LOGTAPE
+    WEB --> MODELS
+    MODELS --> ZOD
+    MODELS --> TSUTILS
+    MOCK --> TSUTILS
 ```
 
-- `schemas.ts` owns strict Zod validation for bots, messages, unread cursors, approvals, multi-channel sessions, connectors, user preferences, and Difflab-aligned metrics counters (`runs`, `succeeded`, `failed`, `cancelled`, `durationMs`, `tokensInput`, `tokensOutput`, `tokensCached`, `costUsdMicros`, `custom`).
-- `mock-client.ts` acquires a zero-config `@logtape/logtape` category logger (`['diffagent', 'db']`) without configuring sinks, following the LogLayer and LogTape split.
+- `models/` splits entity schemas and `defineModel` contracts into focused per-entity files (`bot.ts`, `message.ts`, `session.ts`, `metrics.ts`, `connector.ts`, `user-settings.ts`, `common.ts`) re-exported from `models/index.ts`.
+- `mock-client.ts` acquires a zero-config category logger via `tsutils/logging` without configuring sinks, following the LogLayer and LogTape split.
 - Every read and write deep-clones returned records so callers cannot mutate internal mock state by reference.
 
 ### Interfaces and Contracts
@@ -62,7 +63,7 @@ export interface DiffagentDbClient {
 
 | Path                                   | Role                                                                              |
 | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `libs/diffagent-db/src/schemas.ts`     | Zod schemas, slug helper, and TypeScript types                                    |
+| `libs/diffagent-db/src/models/`        | Per-entity Zod schemas, `defineModel` definitions, and TypeScript types           |
 | `libs/diffagent-db/src/client.ts`      | `DiffagentDbClient` persistence interface                                         |
 | `libs/diffagent-db/src/fixtures.ts`    | Deterministic seeded and empty fixture builders plus `SOUL.md` template           |
 | `libs/diffagent-db/src/mock-client.ts` | In-memory `MockDiffagentDbClient` with scoped Difflab-aligned metrics aggregation |
@@ -70,4 +71,5 @@ export interface DiffagentDbClient {
 ## References
 
 - [System architecture](../index.md).
+- [tsutils module architecture](../tsutils/index.md).
 - [diffagent-api module architecture](../diffagent-api/index.md).

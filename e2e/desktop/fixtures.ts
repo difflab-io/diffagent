@@ -4,7 +4,12 @@ import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { captureDirectoryTree, writePayloadSnapshot, writeTextSnapshot } from '../common/pretty-log'
+import {
+  captureDirectoryTree,
+  transformJsonlToPrettyLog,
+  writePayloadSnapshot,
+  writeTextSnapshot,
+} from '../common/pretty-log'
 import { assertIsolatedTestHome, isolatedEnv, slugify } from '../common/test-utils'
 
 export { expect }
@@ -24,6 +29,7 @@ export interface DesktopContext {
   saveScreenshot: (name: string) => Promise<string>
   savePayload: (name: string, payload: unknown) => Promise<string>
   saveAgentsTree: (name: string, label: string) => Promise<string>
+  writePrettyLog: () => Promise<string>
 }
 
 interface BridgeMessage {
@@ -65,7 +71,6 @@ async function emit(page: Page, event: string, payload?: unknown): Promise<void>
 async function spawnLocalApiServer(options: {
   home: string
   apiLogPath: string
-  apiPrettyLogPath: string
 }): Promise<{ process: ChildProcess; apiUrl: string }> {
   const child = spawn('bun', ['run', apiServerEntry], {
     cwd: repoRoot,
@@ -75,7 +80,6 @@ async function spawnLocalApiServer(options: {
       DIFFAGENT_API_TESTING: '1',
       DIFFAGENT_API_FIXTURE: 'seeded',
       DIFFAGENT_API_LOG_PATH: options.apiLogPath,
-      DIFFAGENT_API_PRETTY_LOG_PATH: options.apiPrettyLogPath,
       DIFFAGENT_LOG: 'debug',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -155,7 +159,6 @@ export const test = base.extend<{
       const apiServer = await spawnLocalApiServer({
         home,
         apiLogPath,
-        apiPrettyLogPath,
       })
 
       const bridge = spawn(desktopBinary, ['--ipc-bridge', home], {
@@ -253,6 +256,7 @@ export const test = base.extend<{
           const tree = await captureDirectoryTree(join(home, 'agents'), label)
           return await writeTextSnapshot(payloadsDir, fileName, tree)
         },
+        writePrettyLog: async () => await transformJsonlToPrettyLog(apiLogPath, apiPrettyLogPath),
       }
 
       try {
@@ -288,6 +292,7 @@ export const test = base.extend<{
             bridge.stdin.end()
             bridge.kill()
             apiServer.process.kill()
+            await transformJsonlToPrettyLog(apiLogPath, apiPrettyLogPath).catch(() => {})
             await logChain.catch(() => {})
           }
         }

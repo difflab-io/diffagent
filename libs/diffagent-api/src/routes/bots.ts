@@ -10,10 +10,10 @@ import {
   skillResponseSchema,
   updateBotRequestSchema,
 } from '../dtos/index.js'
-import { annotateWideEvent } from '../logging.js'
+import { annotateWideEvent } from 'tsutils/server/logging'
+import type { ApiEnv } from '../env.js'
 import { handleValidationFailure } from '../middleware/index.js'
 import type { BotService } from '../services/index.js'
-import type { ApiEnv } from '../types.js'
 import { jsonDoc } from './docs.js'
 
 // API -------------------------------------------------------------------------

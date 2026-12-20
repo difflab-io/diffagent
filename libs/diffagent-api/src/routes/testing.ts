@@ -2,10 +2,10 @@ import { Hono } from 'hono'
 import { describeRoute, validator } from 'hono-openapi'
 import type { DiffagentDbClient } from 'diffagent-db'
 import { apiErrorResponseSchema, testingResetRequestSchema } from '../dtos/index.js'
-import { annotateWideEvent } from '../logging.js'
+import { annotateWideEvent } from 'tsutils/server/logging'
+import type { ApiEnv } from '../env.js'
 import { handleValidationFailure } from '../middleware/index.js'
 import type { AgentFsStore } from '../services/index.js'
-import type { ApiEnv } from '../types.js'
 import { jsonDoc } from './docs.js'
 
 // API -------------------------------------------------------------------------

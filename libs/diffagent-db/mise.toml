@@ -8,7 +8,7 @@ run = 'echo "Workspace dependencies installed"'
 
 [tasks.build]
 description = "Type-check the diffagent-db library"
-depends = ["install"]
+depends = ["install", "//libs/tsutils:build"]
 run = "bun run build"
 
 [tasks.clean]
@@ -17,12 +17,12 @@ run = "bun run clean"
 
 [tasks.test]
 description = "Run the Bun test suite"
-depends = ["install"]
+depends = ["install", "//libs/tsutils:build"]
 run = "bun run test"
 
 [tasks.lint]
 description = "Lint and type-check the library"
-depends = ["install"]
+depends = ["install", "//libs/tsutils:build"]
 dir = "{{ config_root }}/.."
 run = [
   "bunx --no-install eslint --config ../eslint.config.js \"$MISE_PROJECT_ROOT\" --no-warn-ignored",
@@ -40,13 +40,13 @@ run = [
 
 [tasks.format]
 description = "Format project files"
-depends = ["install"]
+depends = ["install", "//libs/tsutils:build"]
 dir = "{{ config_root }}/.."
 run = "bunx --no-install prettier --ignore-path ../.prettierignore --write \"$MISE_PROJECT_ROOT\""
 
 [tasks."format:check"]
 description = "Check project formatting"
-depends = ["install"]
+depends = ["install", "//libs/tsutils:build"]
 dir = "{{ config_root }}/.."
 run = "bunx --no-install prettier --ignore-path ../.prettierignore --check \"$MISE_PROJECT_ROOT\""
 

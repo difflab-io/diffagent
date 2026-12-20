@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from 'hono'
 import type { VersionService } from '../services/version.js'
-import type { ApiEnv } from '../types.js'
+import type { ApiEnv } from '../env.js'
 
 // API -------------------------------------------------------------------------
 /**

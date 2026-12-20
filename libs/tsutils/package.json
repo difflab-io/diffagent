@@ -1,0 +1,58 @@
+{
+  "name": "tsutils",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./logging": {
+      "types": "./src/logging.ts",
+      "default": "./src/logging.ts"
+    },
+    "./client": {
+      "types": "./src/client/index.ts",
+      "default": "./src/client/index.ts"
+    },
+    "./client/logging": {
+      "types": "./src/client/logging.ts",
+      "default": "./src/client/logging.ts"
+    },
+    "./server": {
+      "types": "./src/server/index.ts",
+      "default": "./src/server/index.ts"
+    },
+    "./server/logging": {
+      "types": "./src/server/logging.ts",
+      "default": "./src/server/logging.ts"
+    },
+    "./zodx": {
+      "types": "./src/zodx.ts",
+      "default": "./src/zodx.ts"
+    },
+    "./model": {
+      "types": "./src/model.ts",
+      "default": "./src/model.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p ./tsconfig.json",
+    "clean": "rm -rf dist coverage",
+    "lint": "tsc --noEmit -p ./tsconfig.json",
+    "test": "bun test --pass-with-no-tests"
+  },
+  "dependencies": {
+    "@loglayer/transport-logtape": "^2.3.0",
+    "@logtape/logtape": "^2.4.2",
+    "loglayer": "^9.4.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.2",
+    "prettier": "3.9.8",
+    "typescript": "6.0.3"
+  }
+}

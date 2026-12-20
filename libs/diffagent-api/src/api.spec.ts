@@ -2,31 +2,27 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { configureAppLogger } from 'tsutils/server/logging'
 import { createApiApp } from './app.js'
-import { configureAppLogger } from './logging.js'
+import { loadApiEnv } from './env.js'
+import { ApiConfigError } from './error.js'
 import { DIFFAGENT_API_VERSION, DIFFAGENT_API_VERSION_HEADER } from './services/index.js'
-
-// eslint-disable-next-line no-control-regex
-const ANSI_ESCAPE_PATTERN = /\u001b\[[0-9;]*[A-Za-z]/
 
 describe('given a Hono API backed by MockDiffagentDbClient and AgentFsStore', () => {
   let tempRoot: string
   let homeDir: string
   let jsonlLogPath: string
-  let prettyLogPath: string
   let api: ReturnType<typeof createApiApp>
 
   beforeAll(async () => {
     tempRoot = await mkdtemp(join(tmpdir(), 'diffagent-api-spec-'))
     homeDir = join(tempRoot, 'diffagent-home')
     jsonlLogPath = join(tempRoot, 'api.log')
-    prettyLogPath = join(tempRoot, 'api.pretty.log')
 
     configureAppLogger({
       level: 'debug',
       stderr: false,
       jsonlPath: jsonlLogPath,
-      prettyPath: prettyLogPath,
       reconfigure: true,
     })
 
@@ -41,7 +37,7 @@ describe('given a Hono API backed by MockDiffagentDbClient and AgentFsStore', ()
     await rm(tempRoot, { recursive: true, force: true })
   })
 
-  describe('when querying health and OpenAPI specifications', () => {
+  describe('when querying health, OpenAPI, and validated environment configuration', () => {
     it('then GET /api/health returns isolated home metadata and version headers', async () => {
       // Arrange
       const request = new Request('http://localhost/api/health')
@@ -82,6 +78,14 @@ describe('given a Hono API backed by MockDiffagentDbClient and AgentFsStore', ()
       expect(spec.info.title).toBe('Diffagent API')
       expect(spec.paths['/api/health']).toBeDefined()
       expect(spec.paths['/api/bots']).toBeDefined()
+    })
+
+    it('then loadApiEnv rejects invalid port values with ApiConfigError', () => {
+      // Arrange
+      const invalidEnv = { DIFFAGENT_API_PORT: 'not-a-port' }
+
+      // Act & Assert
+      expect(() => loadApiEnv({ env: invalidEnv })).toThrow(ApiConfigError)
     })
   })
 
@@ -181,24 +185,21 @@ describe('given a Hono API backed by MockDiffagentDbClient and AgentFsStore', ()
       expect(skillErr.error.code).toBe('invalid_input')
     })
 
-    it('then api.log and api.pretty.log record structured wide events with UTF-8 badges and zero ANSI escapes', async () => {
+    it('then api.log records structured JSONL wide events and error metadata', async () => {
       // Arrange
-      const [rawJsonl, rawPretty] = await Promise.all([
-        readFile(jsonlLogPath, 'utf8'),
-        readFile(prettyLogPath, 'utf8'),
-      ])
+      const rawJsonl = await readFile(jsonlLogPath, 'utf8')
 
       // Act
-      const jsonlLines = rawJsonl.trim().split('\n').filter(Boolean)
-      const parsedFirst = JSON.parse(jsonlLines[0] ?? '{}') as Record<string, unknown>
+      const records = rawJsonl
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as Record<string, unknown>)
 
       // Assert
-      expect(jsonlLines.length).toBeGreaterThan(0)
-      expect(parsedFirst.level).toBeDefined()
-      expect(rawPretty).toContain('[diffagent.api]')
-      expect(rawPretty).toMatch(/🟢 INFO|🟡 WARN/)
-      expect(rawPretty).toContain('error_code=invalid_input')
-      expect(ANSI_ESCAPE_PATTERN.test(rawPretty)).toBe(false)
+      expect(records.length).toBeGreaterThan(0)
+      expect(records[0]?.level).toBeDefined()
+      expect(records.some((record) => record.error_code === 'invalid_input')).toBe(true)
     })
   })
 })

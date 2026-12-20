@@ -1,10 +1,9 @@
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { openAPIRouteHandler } from 'hono-openapi'
 import { MockDiffagentDbClient, type DiffagentDbClient, type MockFixtureMode } from 'diffagent-db'
-import { createAppLogger, type ILogLayer } from './logging.js'
+import { createAppLogger, type ILogLayer } from 'tsutils/server/logging'
+import { loadApiEnv, type ApiEnv } from './env.js'
 import {
   createErrorHandler,
   createLoggingMiddleware,
@@ -17,7 +16,6 @@ import {
   DIFFAGENT_API_VERSION,
   VersionService,
 } from './services/index.js'
-import type { ApiEnv } from './types.js'
 
 // Constants -------------------------------------------------------------------
 /** Shared OpenAPI documentation metadata served at `GET /api/openapi`. */
@@ -51,13 +49,6 @@ export interface ApiAppInstance {
   testingEnabled: boolean
 }
 
-// Helpers ---------------------------------------------------------------------
-/** Resolve the active `DIFFAGENT_HOME` directory from options or environment. */
-export function resolveHomeDir(explicitHomeDir?: string): string {
-  const envHome = process.env.DIFFAGENT_HOME?.trim()
-  return explicitHomeDir?.trim() || envHome || join(homedir(), '.diffagent')
-}
-
 // API -------------------------------------------------------------------------
 /**
  * Compose the layered Hono `/api` application from middleware, services, and route groups.
@@ -66,17 +57,20 @@ export function resolveHomeDir(explicitHomeDir?: string): string {
  * @returns Composed Hono app and underlying service instances.
  */
 export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance {
-  const homeDir = resolveHomeDir(options.homeDir)
-  const testingEnabled = options.testingEnabled ?? process.env.DIFFAGENT_API_TESTING === '1'
+  const config = loadApiEnv({
+    homeDir: options.homeDir,
+    fixture: options.fixture,
+    testingEnabled: options.testingEnabled,
+  })
   const db =
     options.db ??
     new MockDiffagentDbClient({
-      fixture: options.fixture ?? 'seeded',
-      homeDir,
+      fixture: config.fixture,
+      homeDir: config.homeDir,
       apiBaseUrl: options.apiBaseUrl,
-      openRouterKeyConfigured: Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+      openRouterKeyConfigured: config.openRouterKeyConfigured,
     })
-  const agentFs = options.agentFs ?? new AgentFsStore(homeDir)
+  const agentFs = options.agentFs ?? new AgentFsStore(config.homeDir)
   const versionService = new VersionService()
   const botService = new BotService(db, agentFs)
   const logger = options.logger ?? createAppLogger(['api'])
@@ -91,10 +85,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   app.use('*', createVersionMiddleware(versionService))
   app.onError(createErrorHandler(versionService))
 
-  app.route('/health', createHealthRoutes(versionService, homeDir, testingEnabled))
+  app.route('/health', createHealthRoutes(versionService, config.homeDir, config.testingEnabled))
   app.route('/bots', createBotRoutes(botService))
 
-  if (testingEnabled) {
+  if (config.testingEnabled) {
     app.route('/testing', createTestingRoutes(db, agentFs))
   }
 
@@ -109,7 +103,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
     app,
     db,
     agentFs,
-    homeDir,
-    testingEnabled,
+    homeDir: config.homeDir,
+    testingEnabled: config.testingEnabled,
   }
 }

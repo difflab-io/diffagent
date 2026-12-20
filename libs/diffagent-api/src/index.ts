@@ -1,7 +1,6 @@
 export {
   createApiApp,
   OPENAPI_DOCUMENTATION,
-  resolveHomeDir,
   type ApiAppInstance,
   type CreateApiAppOptions,
 } from './app.js'
@@ -26,20 +25,17 @@ export {
   type TestingResetRequestDto,
 } from './dtos/index.js'
 export {
-  annotateWideEvent,
-  configureAppLogger,
-  createAppLogger,
-  createLibLogger,
-  formatPrettyLogRecord,
-  resolveLogLevel,
-  runWithWideEvent,
-  type DiffagentLogLevel,
-  type ILogLayer,
-  type Logger,
-  type LogRecord,
-  type LoggingConfig,
-  type Sink,
-} from './logging.js'
+  diffagentApiEnvSchema,
+  diffagentApiFileConfigSchema,
+  loadApiConfig,
+  loadApiEnv,
+  resolveHomeDir,
+  type ApiEnv,
+  type DiffagentApiConfig,
+  type DiffagentApiFileConfig,
+  type LoadApiEnvOptions,
+} from './env.js'
+export { ApiConfigError, ApiHttpError, type ApiErrorCode } from './error.js'
 export { startApiServer, type RunningApiServer, type StartApiServerOptions } from './serve.js'
 export {
   AgentFsStore,
@@ -49,4 +45,3 @@ export {
   VersionService,
   type ScaffoldedAgentPaths,
 } from './services/index.js'
-export { ApiHttpError, type ApiEnv, type ApiErrorCode } from './types.js'

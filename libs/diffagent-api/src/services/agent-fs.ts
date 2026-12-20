@@ -1,8 +1,8 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { SAFE_SLUG_PATTERN, type BotSkillRecord } from 'diffagent-db'
-import { createLibLogger, type Logger } from '../logging.js'
-import { ApiHttpError } from '../types.js'
+import { createLibLogger, type Logger } from 'tsutils/server/logging'
+import { ApiHttpError } from '../error.js'
 
 // Types -----------------------------------------------------------------------
 /** Paths created when scaffolding a local agent directory on disk. */

@@ -24,6 +24,7 @@ run = ["cargo fetch", "bun install"]
 [tasks.build]
 run = [
   "cargo build --workspace",
+  "bun run --filter tsutils build",
   "bun run --filter diffagent-db build",
   "bun run --filter diffagent-api build",
   "bun run --filter diffagent-ui build",
@@ -35,6 +36,7 @@ depends = ["e2e:typecheck"]
 run = [
   "cargo test --workspace",
   "mise run //apps/diffagent-desktop:test",
+  "bun run --filter tsutils test",
   "bun run --filter diffagent-db test",
   "bun run --filter diffagent-api test",
   "bun run --filter diffagent-ui test",
@@ -46,6 +48,7 @@ depends = ["e2e:lint", "//e2e/desktop:lint"]
 run = [
   "cargo clippy --workspace --all-targets --all-features -- -D warnings",
   "mise run //apps/diffagent-desktop:lint",
+  "mise run //libs/tsutils:lint",
   "mise run //libs/diffagent-db:lint",
   "mise run //libs/diffagent-api:lint",
   "mise run //libs/diffagent-ui:lint",
@@ -57,6 +60,7 @@ depends = ["e2e:format", "//e2e/desktop:format"]
 run = [
   "cargo fmt --all",
   "cargo fmt --manifest-path apps/diffagent-desktop/Cargo.toml -p diffagent-desktop",
+  "mise run //libs/tsutils:format",
   "mise run //libs/diffagent-db:format",
   "mise run //libs/diffagent-api:format",
   "mise run //libs/diffagent-ui:format",
@@ -68,6 +72,7 @@ depends = ["e2e:format:check", "//e2e/desktop:format:check"]
 run = [
   "cargo fmt --all --check",
   "cargo fmt --manifest-path apps/diffagent-desktop/Cargo.toml -p diffagent-desktop --check",
+  "mise run //libs/tsutils:format:check",
   "mise run //libs/diffagent-db:format:check",
   "mise run //libs/diffagent-api:format:check",
   "mise run //libs/diffagent-ui:format:check",

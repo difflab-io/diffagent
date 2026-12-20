@@ -7,7 +7,7 @@ import {
   type SessionDetail,
   type TopToolMetric,
   type UserSettingsRecord,
-} from './schemas.js'
+} from './models/index.js'
 
 // Types -----------------------------------------------------------------------
 /** Complete deterministic state snapshot used to seed `MockDiffagentDbClient`. */
