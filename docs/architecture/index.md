@@ -36,26 +36,42 @@ flowchart TB
   end
 
   subgraph Libs["Shared Libraries (libs/)"]
+    TSUTILS["tsutils\nShared client/server logging, zodx, defineModel"]
+    BOT["diffagent-bot\nBotDiskStore (SOUL.md + skills/) + templates"]
     UI["diffagent-ui\nSvelte 5 + Helical UI + Ark UI + CVA primitives"]
+    API["diffagent-api\nLayered Hono v4 OpenAPI server"]
+    DB["diffagent-db\nDiffagentDbClient + per-entity models + metrics"]
+    API --> DB
+    API --> BOT
+    API --> TSUTILS
+    DB --> BOT
+    DB --> TSUTILS
+    BOT --> TSUTILS
   end
 
   subgraph E2E["End-to-End Suites (e2e/)"]
     CLIE2E["e2e/cli\nVitest CLI runner + cli.log"]
-    DESKE2E["e2e/desktop\nPlaywright Chromium & WebKit + ipc.log"]
+    DESKE2E["e2e/desktop\nPlaywright Chromium & WebKit + ipc.log + api.pretty.log"]
   end
 
   WEB --> UI
+  WEB <-->|"HTTP JSON + SSE (DIFFAGENT_API_URL)"| API
   CLI -->|"diffagent open (detached)"| HOST
   HOST -->|"--export-bindings"| WEB
   CLIE2E -->|"spawns"| CLI
   DESKE2E -->|"mounts Shell.svelte"| WEB
   DESKE2E <-->|"stdio JSON (--ipc-bridge)"| HOST
+  DESKE2E <-->|"local Bun server"| API
 ```
 
 - `apps/diffagent-cli` parses CLI flags with Clap, formats terminal and `--json` output through view models in `src/models/`, reports `status`, and spawns `diffagent-desktop` detached on `diffagent open`.
 - `apps/diffagent-desktop` hosts the native Tauri v2 webview (`com.diffagent.desktop`), manages `AppState` and `AppEvents`, exports TypeScript bindings via `tauri-specta`, and serves headless newline-delimited JSON IPC over `tauri::test::MockRuntime` when started with `--ipc-bridge <home>`.
 - `apps/diffagent-web` compiles to static HTML and assets (`@sveltejs/adapter-static`) consumed by `apps/diffagent-desktop`, wiring `WhichKeyProvider`, `WhichKey`, `WhichKeyMode`, `CommandProvider`, `CommandPalette`, `CommandMenu`, `SidebarProvider`, and `HotkeyService`.
-- `libs/diffagent-ui` packages reusable app-agnostic Svelte 5 primitives (`EmptyState`) built on `@cloudvoyant/helical-ui`, `@ark-ui/svelte`, and `class-variance-authority`.
+- `libs/tsutils` provides generic cross-workspace utilities including runtime-split `client/logging` and `server/logging` plus `zodx` and `defineModel` ([module docs](tsutils/index.md)).
+- `libs/diffagent-bot` owns declarative bot disk operations (`BotDiskStore` for `SOUL.md` directives and `skills/{name}/SKILL.md`) and starter templates ([module docs](diffagent-bot/index.md)).
+- `libs/diffagent-ui` packages reusable app-agnostic Svelte 5 primitives built on `@cloudvoyant/helical-ui`, `@ark-ui/svelte`, and `class-variance-authority`.
+- `libs/diffagent-db` defines `DiffagentDbClient`, per-entity Zod models under `src/models/`, Difflab-aligned metrics schemas, and `MockDiffagentDbClient` ([module docs](diffagent-db/index.md)).
+- `libs/diffagent-api` serves the layered Hono v4 OpenAPI backend, `c12`/Zod configuration in `env.ts`, typed HTTP errors in `error.ts`, and dependency-injected domain services ([module docs](diffagent-api/index.md)).
 - `e2e/cli` and `e2e/desktop` verify compiled CLI binaries and real Rust IPC handlers from TypeScript using Vitest and Playwright across Chromium and WebKit.
 
 ### Data and Control Flow

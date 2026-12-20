@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['shell.spec.ts'],
+  testMatch: ['*.spec.ts'],
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -13,6 +13,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:1421',
     viewport: { width: 1120, height: 640 },
     trace: 'retain-on-failure',
+    video: 'retain-on-failure',
     actionTimeout: 10000,
     screenshot: 'only-on-failure',
   },
