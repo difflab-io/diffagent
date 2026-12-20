@@ -38,6 +38,7 @@
     type DesktopClient,
   } from '../clients/desktopClient'
   import { ChatView } from '../chat/index'
+  import { SessionsView, StatsView } from '../observability/index'
   import DiffagentLogo from './DiffagentLogo.svelte'
   import EmptyState from './EmptyState.svelte'
   import { ShellHotkeysPresenter } from './hotkeys.svelte'
@@ -344,15 +345,9 @@
                   botsPresenter.setBotUnreadCount(botId, unreadCount)}
               />
             {:else if shellPresenter.activeTab === 'stats'}
-              <EmptyState
-                title="Stats · {activeBot.name}"
-                description="Difflab-aligned metrics KPIs and charts land in Phase 5."
-              />
+              <StatsView bot={activeBot} {api} />
             {:else}
-              <EmptyState
-                title="Sessions · {activeBot.name}"
-                description="Multi-channel session explorer lands in Phase 5."
-              />
+              <SessionsView bot={activeBot} {api} />
             {/if}
           </Pane>
 

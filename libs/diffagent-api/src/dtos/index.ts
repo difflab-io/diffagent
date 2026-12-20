@@ -31,6 +31,17 @@ export {
 export { apiErrorResponseSchema, type ApiErrorResponseDto } from './error.js'
 export { healthResponseSchema, type HealthResponseDto } from './health.js'
 export {
+  metricsResponseSchema,
+  metricsRouteQuerySchema,
+  sessionDetailResponseSchema,
+  sessionListQuerySchema,
+  sessionListResponseSchema,
+  type MetricsRouteQueryDto,
+  type SessionDetailResponseDto,
+  type SessionListQueryDto,
+  type SessionListResponseDto,
+} from './observability.js'
+export {
   testingIncomingReplySchema,
   testingResetRequestSchema,
   type TestingIncomingReplyDto,

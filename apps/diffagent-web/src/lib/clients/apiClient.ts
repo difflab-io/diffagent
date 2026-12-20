@@ -4,10 +4,15 @@ import type {
   BotConnectionPolicy,
   BotRecord,
   BotSkillRecord,
+  ChannelKind,
   ChatMessageRecord,
   CreateBotInput,
   ExecutionStep,
   MessageFeed,
+  MetricsGranularity,
+  MetricsResponseDto,
+  SessionDetail,
+  SessionSummary,
   UpdateBotInput,
 } from 'diffagent-db'
 
@@ -106,6 +111,28 @@ function parseSseBlock(block: string): ChatStreamEvent | null {
     event: eventName,
     data: JSON.parse(dataLines.join('\n')),
   } as ChatStreamEvent
+}
+
+function buildMetricsSearchParams(
+  query: {
+    botId?: string
+    channel?: ChannelKind
+    model?: string
+    granularity?: MetricsGranularity
+    from?: string
+    to?: string
+  },
+  format: 'json' | 'csv',
+): URLSearchParams {
+  const params = new URLSearchParams()
+  if (query.botId) params.set('botId', query.botId)
+  if (query.channel) params.set('channel', query.channel)
+  if (query.model) params.set('model', query.model)
+  params.set('granularity', query.granularity ?? 'week')
+  if (query.from) params.set('from', query.from)
+  if (query.to) params.set('to', query.to)
+  params.set('format', format)
+  return params
 }
 
 // API -------------------------------------------------------------------------
@@ -286,6 +313,57 @@ export class ApiClient {
       { decision },
     )
     return payload.approval
+  }
+
+  /** List multi-channel sessions for a bot filtered optionally by channel or search query. */
+  async listSessions(
+    botId: string,
+    filter?: { channel?: ChannelKind; q?: string },
+  ): Promise<SessionSummary[]> {
+    const params = new URLSearchParams()
+    if (filter?.channel) params.set('channel', filter.channel)
+    if (filter?.q?.trim()) params.set('q', filter.q.trim())
+    const suffix = params.size > 0 ? `?${params.toString()}` : ''
+    const payload = await this.requestJson<{ sessions: SessionSummary[] }>(
+      'GET',
+      `/bots/${encodeURIComponent(botId)}/sessions${suffix}`,
+    )
+    return payload.sessions
+  }
+
+  /** Fetch one session detail including its complete transcript and execution steps. */
+  async getSession(botId: string, sessionId: string): Promise<SessionDetail> {
+    const payload = await this.requestJson<{ session: SessionDetail }>(
+      'GET',
+      `/bots/${encodeURIComponent(botId)}/sessions/${encodeURIComponent(sessionId)}`,
+    )
+    return payload.session
+  }
+
+  /** Query Difflab-aligned metrics counters, buckets, channel breakdowns, and model usage. */
+  async queryMetrics(query: {
+    botId?: string
+    channel?: ChannelKind
+    model?: string
+    granularity?: MetricsGranularity
+    from?: string
+    to?: string
+  }): Promise<MetricsResponseDto> {
+    const params = buildMetricsSearchParams(query, 'json')
+    return await this.requestJson<MetricsResponseDto>('GET', `/metrics?${params.toString()}`)
+  }
+
+  /** Build the direct CSV download URL for `GET /api/metrics?format=csv`. */
+  buildMetricsCsvUrl(query: {
+    botId?: string
+    channel?: ChannelKind
+    model?: string
+    granularity?: MetricsGranularity
+    from?: string
+    to?: string
+  }): string {
+    const params = buildMetricsSearchParams(query, 'csv')
+    return `${this.getBaseUrl()}/metrics?${params.toString()}`
   }
 
   private async requestJson<T>(method: string, path: string, body?: unknown): Promise<T> {
