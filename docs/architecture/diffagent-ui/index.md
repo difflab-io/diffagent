@@ -2,12 +2,12 @@
 
 ## Overview
 
-`libs/diffagent-ui` provides app-agnostic Svelte 5 primitives styled with `class-variance-authority` and `@cloudvoyant/helical-ui` semantic Tailwind tokens. Every primitive keeps a standalone `types.ts` contract and grouped `styles.ts` variants so components can upstream cleanly to `@cloudvoyant/helical-svelte`.
+`libs/diffagent-ui` holds strictly application-agnostic Svelte 5 primitives styled with `class-variance-authority` and `@cloudvoyant/helical-ui` semantic Tailwind tokens. Every component stays free of Diffagent domain logic so primitives can upstream cleanly to `@cloudvoyant/helical-svelte`, while application features (`shell/`, `bots/`, `chat/`, `observability/`, `connectors/`) live inside `apps/diffagent-web/src/lib/`.
 
 ## Usage
 
-- Import primitives directly from `diffagent-ui` inside `apps/diffagent-web`.
-- Supply domain icons, avatars, or action controls through Svelte 5 snippets rather than importing application stores into `libs/diffagent-ui`.
+- Import generic reusable primitives from `diffagent-ui` inside `apps/diffagent-web`.
+- Supply application icons, domain state, or actions through Svelte 5 snippets rather than importing app stores into `libs/diffagent-ui`.
 
 ## Design
 
@@ -16,60 +16,37 @@
 ```mermaid
 flowchart LR
     subgraph Clients["Module clients"]
-        WEB["apps/diffagent-web (Shell and views)"]
+        WEB["apps/diffagent-web (feature modules)"]
     end
     subgraph Module["libs/diffagent-ui"]
-        RAIL["avatar-rail/\nAvatarRail + unread badges + create slot"]
-        TOP["top-bar/\nTopBar + centered Tabs + actions"]
-        EMPTY["empty-state/\nEmptyState + optional actions snippet"]
+        BARREL["index.ts\nApp-agnostic primitive exports"]
     end
     subgraph Deps["Callees and core deps"]
         ARK["@ark-ui/svelte"]
         CVA["class-variance-authority"]
         HELICAL["@cloudvoyant/helical-ui (cn + tokens)"]
     end
-    WEB --> RAIL
-    WEB --> TOP
-    WEB --> EMPTY
-    RAIL --> ARK
-    RAIL --> CVA
-    RAIL --> HELICAL
-    TOP --> ARK
-    TOP --> CVA
-    TOP --> HELICAL
-    EMPTY --> ARK
-    EMPTY --> CVA
-    EMPTY --> HELICAL
+    WEB --> BARREL
+    BARREL --> ARK
+    BARREL --> CVA
+    BARREL --> HELICAL
 ```
 
-- `AvatarRail` renders the top-to-bottom avatar list, active left pill indicator, unread badges, dashed `+` create slot, bottom Connectors button, and bottom-left user menu button without collapse or search controls.
-- `TopBar` aligns brand identity and active entity title on the left, centered `tablist` buttons (`Chat`, `Stats`, `Sessions`), and far-right action buttons.
-- `EmptyState` renders centered guidance and an optional `actions` snippet.
+- Application shell chrome (`Shell`, `RightSidebar`, `EmptyState`, `DiffagentLogo`) and bot dock controls (`BotDock`, `BotAvatarBadge`, `CreateBotDialog`) live under `apps/diffagent-web/src/lib/shell/` and `apps/diffagent-web/src/lib/bots/` rather than `libs/diffagent-ui`.
+- Subsequent phases add strictly generic primitives here (chat primitives, KPI stat cards, and pixel avatar pickers).
 
 ### Interfaces and Contracts
 
 ```ts
-export interface AvatarRailItem {
-  id: string
-  label: string
-  unreadCount?: number
-  status?: 'online' | 'idle' | 'error'
-}
-
-export interface TopBarTab {
-  id: string
-  label: string
-}
+// Generic UI primitives are exported from `libs/diffagent-ui/src/index.ts`.
+export {}
 ```
 
 ## Implementation
 
-| Path                                 | Role                                         |
-| ------------------------------------ | -------------------------------------------- |
-| `libs/diffagent-ui/src/avatar-rail/` | `AvatarRail.svelte`, `styles.ts`, `types.ts` |
-| `libs/diffagent-ui/src/top-bar/`     | `TopBar.svelte`, `styles.ts`, `types.ts`     |
-| `libs/diffagent-ui/src/empty-state/` | `EmptyState.svelte`, `styles.ts`, `types.ts` |
-| `libs/diffagent-ui/src/index.ts`     | Public barrel exports                        |
+| Path                             | Role                                         |
+| -------------------------------- | -------------------------------------------- |
+| `libs/diffagent-ui/src/index.ts` | Public barrel for app-agnostic UI primitives |
 
 ## References
 

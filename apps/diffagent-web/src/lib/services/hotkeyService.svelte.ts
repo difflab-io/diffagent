@@ -7,7 +7,7 @@ import {
   type KeymapMode,
   type WhichKeyNode,
 } from '@cloudvoyant/helical-ui'
-import type { WorkspaceTab } from './consoleStore.svelte'
+import type { WorkspaceTab } from '../shell/shellService.svelte'
 
 // Constants -------------------------------------------------------------------
 const COMMAND_STYLE_STORAGE_KEY = 'diffagent.commandStyle'

@@ -1,31 +1,34 @@
 <script lang="ts">
   // Constants -----------------------------------------------------------------
+  /** Diffy — 16x16 purple pixel-art owl mascot with V-crest ears and glowing eyes. */
   const MASCOT_ROWS: readonly string[] = [
-    '...OO......OO...',
-    '..OSAO....OSAO..',
-    '...OSSO..OSSO...',
-    '....OSSOOSSO....',
-    '.....OSSSSO.....',
-    '..OOOOOSSOOOOO..',
-    '.OPPPPPPPPPPPPO.',
-    'OPSSSSSSSSSSSSPO',
-    'OPSEEEEEEEEEESPO',
-    'OPSEAAEEEEAAESPO',
-    'OPSEASEEEEASESPO',
-    'OPSEEESAASEEESPO',
-    'OPSSSSSSSSSSSSPO',
-    '.ODDSDDDDDDSDDO.',
-    '..ODDDSDDSDDDO..',
-    '...OOOOSSOOOO...',
+    '.OOO........OOO.',
+    '.OPOO......OOPO.',
+    '.OPSPOOOOOOPSPO.',
+    '..OPPPPPPPPPPO..',
+    '..OPPLPPPPLPPO..',
+    '.OPOAAOOOOAAOPO.',
+    '.OPOAEPOOPEAOPO.',
+    '.OPOEEOYYOEEOPO.',
+    '.OPPPOOYOOOPPPO.',
+    '.ODPPPPOOPPPPDO.',
+    '.ODPPSSSSSSPPDO.',
+    '..ODPSSLSSPPDO..',
+    '..ODDPSSSSPDDO..',
+    '...ODDDDDDDDO...',
+    '....OOYOOYOO....',
+    '....OO....OO....',
   ]
 
   const PALETTE: Readonly<Record<string, string>> = {
     O: '#18181b',
     P: '#7c3aed',
-    S: '#ddd6fe',
-    A: '#ffffff',
-    E: '#0f172a',
     D: '#5b21b6',
+    S: '#ddd6fe',
+    L: '#a78bfa',
+    E: '#0f172a',
+    A: '#ffffff',
+    Y: '#fbbf24',
   }
 
   interface PixelRect {
@@ -68,6 +71,7 @@
   class="{className} shrink-0"
   aria-hidden="true"
   data-testid="diffagent-logo"
+  data-mascot="diffy"
 >
   {#each PIXEL_RECTS as rect (`${rect.x}-${rect.y}`)}
     <rect x={rect.x} y={rect.y} width={rect.w} height="1" fill={rect.fill} />

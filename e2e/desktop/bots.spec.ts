@@ -61,7 +61,7 @@ test.describe(
         const [soulText, skillsInfo, prettyLog] = await Promise.all([
           readFile(soulPath, 'utf8'),
           stat(skillsDir),
-          readFile(desktop.apiPrettyLogPath, 'utf8'),
+          desktop.writePrettyLog(),
         ])
 
         // Assert

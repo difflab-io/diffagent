@@ -2,12 +2,13 @@
 
 ## Overview
 
-`apps/diffagent-web` compiles to a static SvelteKit 5 bundle consumed by `apps/diffagent-desktop` and mounted in Playwright E2E runs. It composes `@cloudvoyant/helical-svelte` and `diffagent-ui` primitives into the footerless GrokBot console shell and talks strictly to `libs/diffagent-api` through `ApiClient`.
+`apps/diffagent-web` compiles to a static SvelteKit 5 bundle consumed by `apps/diffagent-desktop` and mounted in Playwright E2E runs. Feature modules live under `src/lib/<feature>/` (`shell/`, `bots/`), composing `@cloudvoyant/helical-svelte` primitives (`Navbar`, `Tabs`, `Dialog`, `Popover`, `Tooltip`, `WhichKey`, `CommandPalette`, `CommandMenu`) directly and communicating strictly with `libs/diffagent-api` through `ApiClient`.
 
 ## Usage
 
 - Run `premise run dev:api` and `premise run dev:web` to develop against the local Hono API proxy at `/api`.
 - Set `DIFFAGENT_API_URL` or `VITE_DIFFAGENT_API_URL` to point the web bundle at a remote Diffagent server without rebuilding UI logic.
+- Consult [keybindings and commands](../../user-guide/keybindings.md) for user-facing shortcuts and command catalog entries.
 
 ## Design
 
@@ -20,60 +21,68 @@ flowchart LR
         E2E["e2e/desktop (Playwright browser)"]
     end
     subgraph Module["apps/diffagent-web"]
-        SHELL["Shell.svelte\nWires providers, rail, top bar, panes"]
-        STORE["ConsoleStore\nReactive Svelte 5 bot and tab state"]
-        HOTKEYS["HotkeyService\nWhichKey, CommandPalette, CommandMenu"]
-        CREATE["CreateBotDialog.svelte\nMinimal name + avatar modal"]
-        APICLIENT["ApiClient\nTyped HTTP/SSE boundary"]
-        SHELL --> STORE
+        SHELL["lib/shell/\nShell, RightSidebar, EmptyState, DiffagentLogo, ShellService"]
+        BOTS["lib/bots/\nBotDock, BotAvatarBadge, CreateBotDialog, BotService"]
+        HOTKEYS["lib/services/hotkeyService.svelte.ts\nWhichKey, CommandPalette, CommandMenu"]
+        APICLIENT["lib/clients/apiClient.ts\nTyped HTTP/SSE boundary"]
+        SHELL --> BOTS
         SHELL --> HOTKEYS
-        SHELL --> CREATE
-        STORE --> APICLIENT
+        BOTS --> APICLIENT
     end
     subgraph Deps["Callees and core deps"]
-        UI["libs/diffagent-ui + @cloudvoyant/helical-svelte"]
+        HELICAL["@cloudvoyant/helical-svelte (Navbar, SegmentGroup, Dialog, WhichKey)"]
         API["libs/diffagent-api (HTTP /api)"]
         IPC["Tauri IPC (app_info, app_frontend_ready)"]
     end
     HOST --> SHELL
     E2E --> SHELL
-    SHELL --> UI
+    SHELL --> HELICAL
     APICLIENT --> API
     SHELL --> IPC
 ```
 
-- `ConsoleStore` owns async bot loading with sequence-number cancellation guards so rapid reloads never overwrite newer state with stale responses.
-- `HotkeyService` stays decoupled from `ConsoleStore` by receiving explicit shell callbacks (`onCreateBot`, `onToggleSettings`, `onOpenConnectors`, `onSelectTab`).
-- `BotAvatarBadge` renders monogram, shape, and color avatars until Phase 7 replaces it with `libs/diffagent-avatar` pixel-art SVGs.
+- `lib/shell/` owns the full application shell: Helical `Navbar` (`NavbarProvider`, `Navbar`, `NavbarBrand`, `NavbarActions`), centered workspace tabs (`Chat`, `Stats`, `Sessions`), embedded `RightSidebar` anchored beneath the navbar, `EmptyState`, `DiffagentLogo` (Diffy pixel-art owl mascot), and `ShellService`.
+- `lib/bots/` owns bot-specific features: `BotDock` (left vertical bot switcher, unread badges, create button, Connectors trigger, and account popover), `BotAvatarBadge`, `CreateBotDialog`, and `BotService` with sequence-guarded async loading.
+- `HotkeyService` stays decoupled from `BotService` and `ShellService` via injected shell callbacks.
 
 ### Interfaces and Contracts
 
 ```ts
 export type WorkspaceTab = 'chat' | 'stats' | 'sessions'
-export type ConsoleSurface = 'bot' | 'connectors'
+export type ShellSurface = 'bot' | 'connectors'
 
-export class ConsoleStore {
+export class BotService {
   loadBots(): Promise<void>
-  selectBot(botId: string): void
-  setTab(tab: WorkspaceTab): void
-  toggleSettings(): void
-  openConnectors(): void
+  selectBot(botId: string): boolean
   createBot(input: CreateBotInput): Promise<BotRecord>
+  upsertBot(updated: BotRecord): void
+  setBotUnreadCount(botId: string, unreadCount: number): void
+}
+
+export class ShellService {
+  showBotSurface(): void
+  setTab(tab: WorkspaceTab): void
+  toggleRightSidebar(canOpen?: boolean): void
+  openConnectors(): void
 }
 ```
 
 ## Implementation
 
-| Path                                                           | Role                                                     |
-| -------------------------------------------------------------- | -------------------------------------------------------- |
-| `apps/diffagent-web/src/lib/clients/apiClient.ts`              | Typed HTTP client targeting `DIFFAGENT_API_URL`          |
-| `apps/diffagent-web/src/lib/services/consoleStore.svelte.ts`   | Reactive Svelte 5 view state store                       |
-| `apps/diffagent-web/src/lib/services/hotkeyService.svelte.ts`  | `WhichKey`, `CommandPalette`, and `CommandMenu` bindings |
-| `apps/diffagent-web/src/lib/components/Shell.svelte`           | Footerless GrokBot console shell                         |
-| `apps/diffagent-web/src/lib/components/CreateBotDialog.svelte` | Minimal bot creation modal scaffolding `SOUL.md`         |
+| Path                                                          | Role                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `apps/diffagent-web/src/lib/shell/Shell.svelte`               | Full console shell with Helical `Navbar` and `RightSidebar` |
+| `apps/diffagent-web/src/lib/shell/RightSidebar.svelte`        | Embedded right sidebar anchored beneath the navbar          |
+| `apps/diffagent-web/src/lib/shell/shellService.svelte.ts`     | Reactive shell tab, surface, and sidebar state              |
+| `apps/diffagent-web/src/lib/bots/BotDock.svelte`              | Left vertical bot dock with unread badges and account menu  |
+| `apps/diffagent-web/src/lib/bots/botService.svelte.ts`        | Reactive Svelte 5 bot state and API coordinator             |
+| `apps/diffagent-web/src/lib/bots/CreateBotDialog.svelte`      | Minimal bot creation modal scaffolding `SOUL.md`            |
+| `apps/diffagent-web/src/lib/services/hotkeyService.svelte.ts` | `WhichKey`, `CommandPalette`, and `CommandMenu` bindings    |
+| `apps/diffagent-web/src/lib/clients/apiClient.ts`             | Typed HTTP client targeting `DIFFAGENT_API_URL`             |
 
 ## References
 
 - [System architecture](../index.md).
+- [Keybindings and commands guide](../../user-guide/keybindings.md).
 - [diffagent-ui module architecture](../diffagent-ui/index.md).
 - [diffagent-api module architecture](../diffagent-api/index.md).

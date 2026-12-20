@@ -1,7 +1,7 @@
 import { mount } from 'svelte'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 import { emit } from '@tauri-apps/api/event'
-import Shell from '../../apps/diffagent-web/src/lib/components/Shell.svelte'
+import Shell from '../../apps/diffagent-web/src/lib/shell/Shell.svelte'
 import '../../apps/diffagent-web/src/app.css'
 
 // Included only in the isolated test build; never included in the production application bundle.

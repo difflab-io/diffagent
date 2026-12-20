@@ -1,0 +1,5 @@
+export { default as DiffagentLogo } from './DiffagentLogo.svelte'
+export { default as EmptyState } from './EmptyState.svelte'
+export { default as RightSidebar } from './RightSidebar.svelte'
+export { default as Shell } from './Shell.svelte'
+export { ShellService, type ShellSurface, type WorkspaceTab } from './shellService.svelte'
