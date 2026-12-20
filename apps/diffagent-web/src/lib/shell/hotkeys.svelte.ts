@@ -7,9 +7,21 @@ import {
   type KeymapMode,
   type WhichKeyNode,
 } from '@cloudvoyant/helical-ui'
+import type { WorkspaceTab } from './view-models'
 
+// Constants -------------------------------------------------------------------
 const COMMAND_STYLE_STORAGE_KEY = 'diffagent.commandStyle'
 
+// Types -----------------------------------------------------------------------
+/** Shell action hooks injected into `ShellHotkeysPresenter` to decouple dispatch from view state. */
+export interface HotkeyShellActions {
+  onToggleSettings?: () => void
+  onCreateBot?: () => void
+  onSelectTab?: (tab: WorkspaceTab) => void
+  onOpenConnectors?: () => void
+}
+
+// Helpers ---------------------------------------------------------------------
 function leaf(
   key: string,
   label: string,
@@ -27,16 +39,25 @@ function loadSavedCommandStyle(): CommandStyle {
   return saved === 'menu' ? 'menu' : 'palette'
 }
 
-/** Shell keyboard shortcuts, leader menu, command catalog, and spatial pane navigation. */
-export class HotkeyService {
+// API -------------------------------------------------------------------------
+/** Reactive presenter owning shell keyboard shortcuts, leader menu, command catalog, and pane focus. */
+export class ShellHotkeysPresenter {
   /** Whether the active `CommandPalette` or `CommandMenu` overlay is open. */
   commandOpen = $state(false)
 
   /** Active command surface style (`palette` for `⌘K` modal, `menu` for `:` prompt). */
   commandStyle = $state<CommandStyle>(loadSavedCommandStyle())
 
-  /** Whether the left navigation sidebar is expanded. */
-  sidebarOpen = $state(true)
+  private readonly actions: HotkeyShellActions
+
+  /**
+   * Create a hotkeys presenter bound to optional shell action callbacks.
+   *
+   * @param actions - Callbacks triggered by leader chords and command palette entries.
+   */
+  constructor(actions: HotkeyShellActions = {}) {
+    this.actions = actions
+  }
 
   /** Root `WhichKey` keymap defining `:`, `Control+e`, and `<leader>` (`Space`) chords. */
   readonly keymap: Record<string, WhichKeyNode> = {
@@ -50,10 +71,10 @@ export class HotkeyService {
     ),
     'Control+e': leaf(
       'Control+e',
-      'Toggle Sidebar',
+      'Toggle Bot Settings',
       'Navigation',
-      'shell.toggleSidebar',
-      'Toggle the navigation sidebar open or closed',
+      'shell.toggleSettings',
+      'Toggle the right-hand bot settings sidebar',
       ['normal', 'select'],
     ),
     Space: {
@@ -79,12 +100,29 @@ export class HotkeyService {
             'whichKey.openExplorer',
             'Open searchable keybinding exploration menu (<leader>?)',
           ),
-          e: leaf(
-            'e',
-            'Toggle Sidebar',
+          n: leaf('n', 'New Bot', 'Bots', 'bot.create', 'Open the Create bot modal'),
+          s: leaf(
+            's',
+            'Bot Settings',
             'Navigation',
-            'shell.toggleSidebar',
-            'Toggle the navigation sidebar open or closed',
+            'shell.toggleSettings',
+            'Toggle the right-hand bot settings drawer',
+          ),
+          c: leaf(
+            'c',
+            'Connectors',
+            'Navigation',
+            'shell.openConnectors',
+            'Open the square-tile Connectors hub',
+          ),
+          '1': leaf('1', 'Chat Tab', 'Navigation', 'tab.chat', 'Switch to the Chat tab'),
+          '2': leaf('2', 'Stats Tab', 'Navigation', 'tab.stats', 'Switch to the Stats tab'),
+          '3': leaf(
+            '3',
+            'Sessions Tab',
+            'Navigation',
+            'tab.sessions',
+            'Switch to the Sessions tab',
           ),
           '/': leaf(
             '/',
@@ -169,7 +207,30 @@ export class HotkeyService {
   /** Command handlers invoked by `WhichKeyProvider` when a bound chord fires. */
   readonly commands: Record<string, () => boolean> = {
     'command.open': () => this.openCommand(),
-    'shell.toggleSidebar': () => this.toggleSidebar(),
+    'bot.create': () => {
+      this.actions.onCreateBot?.()
+      return true
+    },
+    'shell.toggleSettings': () => {
+      this.actions.onToggleSettings?.()
+      return true
+    },
+    'shell.openConnectors': () => {
+      this.actions.onOpenConnectors?.()
+      return true
+    },
+    'tab.chat': () => {
+      this.actions.onSelectTab?.('chat')
+      return true
+    },
+    'tab.stats': () => {
+      this.actions.onSelectTab?.('stats')
+      return true
+    },
+    'tab.sessions': () => {
+      this.actions.onSelectTab?.('sessions')
+      return true
+    },
     'settings.toggleWhichKeyLeaderOnly': () => {
       const ctrl = this.controller
       if (!ctrl) return false
@@ -197,32 +258,11 @@ export class HotkeyService {
     }
   }
 
-  /** Toggles the navigation sidebar and transfers spatial focus to the target pane. */
-  toggleSidebar(): boolean {
-    const nextOpen = !this.sidebarOpen
-    this.sidebarOpen = nextOpen
-    const targetPane = nextOpen ? 'sidebar' : 'main'
-    void tick().then(() => {
-      this.controller?.focusPane(targetPane)
-    })
-    return true
-  }
-
-  /** Focuses the navigation sidebar pane, expanding it first if collapsed. */
-  focusSidebarPane(): void {
-    if (!this.sidebarOpen) {
-      this.sidebarOpen = true
-      void tick().then(() => {
-        this.controller?.focusPane('sidebar')
-      })
-      return
-    }
-    this.controller?.focusPane('sidebar')
-  }
-
   /** Focuses the main content pane. */
   focusMainPane(): void {
-    this.controller?.focusPane('main')
+    void tick().then(() => {
+      this.controller?.focusPane('main')
+    })
   }
 
   /** Shared command catalog consumed by both `CommandPalette` and `CommandMenu`. */
@@ -233,40 +273,78 @@ export class HotkeyService {
 
     return [
       {
-        value: 'toggle-sidebar',
-        label: 'Toggle Sidebar',
-        description: 'Toggle the navigation sidebar open or closed',
-        group: 'Navigation',
-        command: 'toggle-sidebar',
-        aliases: ['sidebar', 'explorer'],
-        shortcut: 'Space e',
-        keywords: ['sidebar', 'panel', 'navigation', 'toggle'],
+        value: 'new-bot',
+        label: 'Create Bot',
+        description: 'Open the Create bot modal and scaffold SOUL.md',
+        group: 'Bots',
+        command: 'new-bot',
+        aliases: ['create-bot', 'bot'],
+        shortcut: 'Space n',
+        keywords: ['create', 'bot', 'agent', 'new'],
         onSelect: () => {
-          this.toggleSidebar()
+          this.actions.onCreateBot?.()
         },
       },
       {
-        value: 'focus-sidebar',
-        label: 'Focus Sidebar Pane',
-        description: 'Move keyboard focus to the navigation sidebar',
+        value: 'toggle-settings',
+        label: 'Toggle Bot Settings',
+        description: 'Open or close the right-hand bot Settings drawer',
         group: 'Navigation',
-        command: 'focus-sidebar',
-        aliases: ['pane-sidebar'],
-        keywords: ['focus', 'sidebar', 'pane'],
+        command: 'toggle-settings',
+        aliases: ['settings', 'drawer'],
+        shortcut: 'Space s',
+        keywords: ['settings', 'sidebar', 'drawer', 'general', 'connections'],
         onSelect: () => {
-          this.focusSidebarPane()
+          this.actions.onToggleSettings?.()
         },
       },
       {
-        value: 'focus-main',
-        label: 'Focus Main Pane',
-        description: 'Move keyboard focus to the main content pane',
+        value: 'open-connectors',
+        label: 'Open Connectors',
+        description: 'Open the square-tile Connectors hub',
         group: 'Navigation',
-        command: 'focus-main',
-        aliases: ['pane-main'],
-        keywords: ['focus', 'main', 'pane'],
+        command: 'connectors',
+        aliases: ['apps', 'mcp'],
+        shortcut: 'Space c',
+        keywords: ['connectors', 'mcp', 'integrations', 'apps'],
         onSelect: () => {
-          this.focusMainPane()
+          this.actions.onOpenConnectors?.()
+        },
+      },
+      {
+        value: 'tab-chat',
+        label: 'Switch to Chat',
+        description: 'Open the persistent Chat tab for the active bot',
+        group: 'Navigation',
+        command: 'chat',
+        shortcut: 'Space 1',
+        keywords: ['chat', 'messages'],
+        onSelect: () => {
+          this.actions.onSelectTab?.('chat')
+        },
+      },
+      {
+        value: 'tab-stats',
+        label: 'Switch to Stats',
+        description: 'Open the Stats metrics dashboard for the active bot',
+        group: 'Navigation',
+        command: 'stats',
+        shortcut: 'Space 2',
+        keywords: ['stats', 'metrics', 'analytics'],
+        onSelect: () => {
+          this.actions.onSelectTab?.('stats')
+        },
+      },
+      {
+        value: 'tab-sessions',
+        label: 'Switch to Sessions',
+        description: 'Open the multi-channel Sessions explorer for the active bot',
+        group: 'Navigation',
+        command: 'sessions',
+        shortcut: 'Space 3',
+        keywords: ['sessions', 'transcripts', 'history'],
+        onSelect: () => {
+          this.actions.onSelectTab?.('sessions')
         },
       },
       {

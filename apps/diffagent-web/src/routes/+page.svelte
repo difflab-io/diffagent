@@ -1,6 +1,5 @@
 <script lang="ts">
-  import '../app.css'
-  import Shell from '$lib/components/Shell.svelte'
+  import { Shell } from '$lib/shell'
 </script>
 
 <Shell />

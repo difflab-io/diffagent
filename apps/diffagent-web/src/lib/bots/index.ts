@@ -1,0 +1,5 @@
+export { default as BotAvatarBadge } from './BotAvatarBadge.svelte'
+export { default as BotDock, type BotDockItem } from './BotDock.svelte'
+export { default as CreateBotDialog } from './CreateBotDialog.svelte'
+export { BotsPresenter } from './presenter.svelte'
+export { toBotDockItems, type BotDockItemViewModel } from './view-models'

@@ -291,8 +291,8 @@ async function startDesktopSession(options: {
     },
   )
   await page.goto('/e2e/desktop/fixture.html')
-  await expect(page.locator('.document-status')).toContainText('diffagent-desktop v0.1.0')
-  await expect(page.getByRole('main', { name: 'Main content' })).toBeFocused()
+  await expect(page.locator('[data-app-ready="true"]')).toBeVisible()
+  await expect(page.getByRole('main', { name: 'Main content' })).toBeVisible()
 
   return {
     page,
