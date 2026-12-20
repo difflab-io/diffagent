@@ -19,21 +19,21 @@ flowchart LR
         WEB["apps/diffagent-web (feature modules)"]
     end
     subgraph Module["libs/diffagent-ui"]
-        BARREL["index.ts\nApp-agnostic primitive exports"]
+        CHAT["chat/\nChatComposer, ChatMessage, ScrollToBottomButton, UnreadDivider"]
     end
     subgraph Deps["Callees and core deps"]
         ARK["@ark-ui/svelte"]
         CVA["class-variance-authority"]
         HELICAL["@cloudvoyant/helical-ui (cn + tokens)"]
     end
-    WEB --> BARREL
-    BARREL --> ARK
-    BARREL --> CVA
-    BARREL --> HELICAL
+    WEB --> CHAT
+    CHAT --> ARK
+    CHAT --> CVA
+    CHAT --> HELICAL
 ```
 
-- Application shell chrome (`Shell`, `RightSidebar`, `EmptyState`, `DiffagentLogo`) and bot dock controls (`BotDock`, `BotAvatarBadge`, `CreateBotDialog`) live under `apps/diffagent-web/src/lib/shell/` and `apps/diffagent-web/src/lib/bots/` rather than `libs/diffagent-ui`.
-- Subsequent phases add strictly generic primitives here (chat primitives, KPI stat cards, and pixel avatar pickers).
+- `chat/` provides app-agnostic Svelte 5 chat primitives (`ChatComposer`, `ChatMessage`, `ScrollToBottomButton`, `UnreadDivider`) with floating composer auto-expansion and editorial turn rendering.
+- Application shell chrome (`lib/shell/`) and bot dock (`lib/bots/`) remain inside `apps/diffagent-web/src/lib/`.
 
 ### Interfaces and Contracts
 

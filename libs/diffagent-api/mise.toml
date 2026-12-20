@@ -8,7 +8,7 @@ run = 'echo "Workspace dependencies installed"'
 
 [tasks.build]
 description = "Type-check the diffagent-api server library"
-depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build"]
+depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build", "//libs/diffagent-gateway:build"]
 run = "bun run build"
 
 [tasks.clean]
@@ -17,12 +17,12 @@ run = "bun run clean"
 
 [tasks.test]
 description = "Run the Bun integration test suite"
-depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build"]
+depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build", "//libs/diffagent-gateway:build"]
 run = "bun run test"
 
 [tasks.lint]
 description = "Lint and type-check the library"
-depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build"]
+depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build", "//libs/diffagent-gateway:build"]
 dir = "{{ config_root }}/.."
 run = [
   "bunx --no-install eslint --config ../eslint.config.js \"$MISE_PROJECT_ROOT\" --no-warn-ignored",
@@ -52,7 +52,7 @@ run = "bunx --no-install prettier --ignore-path ../.prettierignore --check \"$MI
 
 [tasks.dev]
 description = "Run the local Hono API server"
-depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build"]
+depends = ["install", "//libs/tsutils:build", "//libs/diffagent-db:build", "//libs/diffagent-gateway:build"]
 run = "bun run dev"
 
 [tasks.env-pull]

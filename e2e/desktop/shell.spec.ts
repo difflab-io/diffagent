@@ -190,7 +190,16 @@ test.describe.serial(
 
           await page.reload()
           await expect(page.locator('[data-app-ready="true"]')).toBeVisible()
-          await expect(page.getByRole('main', { name: 'Main content' })).toBeFocused()
+          await expect
+            .poll(() =>
+              page.evaluate(() => {
+                const main = document.querySelector('[role="main"][aria-label="Main content"]')
+                return Boolean(
+                  main && document.activeElement && main.contains(document.activeElement),
+                )
+              }),
+            )
+            .toBe(true)
           await page.keyboard.press(':')
 
           // Assert

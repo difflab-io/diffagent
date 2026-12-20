@@ -2,7 +2,6 @@
   import { onMount, tick, untrack } from 'svelte'
   import { getDocumentWhichKeyController, type CommandStyle } from '@cloudvoyant/helical-ui'
   import {
-    Badge,
     Button,
     CommandMenu,
     CommandPalette,
@@ -32,6 +31,7 @@
     type AppInfo,
     type DesktopClient,
   } from '../clients/desktopClient'
+  import { ChatView } from '../chat/index'
   import DiffagentLogo from './DiffagentLogo.svelte'
   import EmptyState from './EmptyState.svelte'
   import RightSidebar from './RightSidebar.svelte'
@@ -332,23 +332,12 @@
                 {/snippet}
               </EmptyState>
             {:else if shellPresenter.activeTab === 'chat'}
-              <section
-                class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
-                data-testid="bot-chat-pane"
-              >
-                <div
-                  class="flex max-w-md flex-col items-center gap-2 rounded-xl border border-border/60 bg-card/60 px-8 py-6"
-                >
-                  <BotAvatarBadge name={activeBot.name} avatar={activeBot.avatar} size="lg" />
-                  <h1 class="mt-1 text-sm font-semibold text-foreground">{activeBot.name}</h1>
-                  <Badge variant="subtle" color="secondary" size="xs" class="font-mono">
-                    {activeBot.model}
-                  </Badge>
-                  <p class="mt-1 text-xs text-muted-foreground">
-                    Persistent desktop chat stream lands in Phase 3.
-                  </p>
-                </div>
-              </section>
+              <ChatView
+                bot={activeBot}
+                {api}
+                onUnreadChange={(botId, unreadCount) =>
+                  botsPresenter.setBotUnreadCount(botId, unreadCount)}
+              />
             {:else if shellPresenter.activeTab === 'stats'}
               <EmptyState
                 title="Stats · {activeBot.name}"
