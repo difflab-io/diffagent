@@ -1,19 +1,29 @@
 import { test as base, expect, type Page } from '@playwright/test'
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { captureDirectoryTree, writePayloadSnapshot, writeTextSnapshot } from '../common/pretty-log'
 import { assertIsolatedTestHome, isolatedEnv, slugify } from '../common/test-utils'
 
 export { expect }
 
-/** Isolated desktop bridge context retained under `e2e/outputs/desktop/shell/<slug>/`. */
+/** Isolated desktop bridge and live local Hono API context under `e2e/outputs/desktop/<spec>/<slug>/`. */
 export interface DesktopContext {
   directory: string
   home: string
   ipcLogPath: string
+  apiUrl: string
+  apiLogPath: string
+  apiPrettyLogPath: string
+  payloadsDir: string
+  screenshotsDir: string
   emit: (event: string, payload?: unknown) => Promise<void>
+  resetApi: (fixture?: 'seeded' | 'empty') => Promise<void>
+  saveScreenshot: (name: string) => Promise<string>
+  savePayload: (name: string, payload: unknown) => Promise<string>
+  saveAgentsTree: (name: string, label: string) => Promise<string>
 }
 
 interface BridgeMessage {
@@ -26,6 +36,7 @@ interface BridgeMessage {
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 const outputsRoot = join(repoRoot, 'e2e', 'outputs')
+const apiServerEntry = join(repoRoot, 'libs', 'diffagent-api', 'src', 'serve.ts')
 const desktopBinary = join(
   repoRoot,
   'apps',
@@ -51,25 +62,87 @@ async function emit(page: Page, event: string, payload?: unknown): Promise<void>
     .catch(() => {})
 }
 
+async function spawnLocalApiServer(options: {
+  home: string
+  apiLogPath: string
+  apiPrettyLogPath: string
+}): Promise<{ process: ChildProcess; apiUrl: string }> {
+  const child = spawn('bun', ['run', apiServerEntry], {
+    cwd: repoRoot,
+    env: {
+      ...isolatedEnv(options.home),
+      DIFFAGENT_API_PORT: '0',
+      DIFFAGENT_API_TESTING: '1',
+      DIFFAGENT_API_FIXTURE: 'seeded',
+      DIFFAGENT_API_LOG_PATH: options.apiLogPath,
+      DIFFAGENT_API_PRETTY_LOG_PATH: options.apiPrettyLogPath,
+      DIFFAGENT_LOG: 'debug',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+
+  const apiUrl = await new Promise<string>((resolveReady, rejectReady) => {
+    let stderrBuf = ''
+    const timer = setTimeout(() => {
+      rejectReady(new Error(`Timed out waiting for local Hono API server. stderr:\n${stderrBuf}`))
+    }, 10000)
+
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderrBuf += chunk.toString('utf8')
+    })
+
+    child.once('exit', (code) => {
+      clearTimeout(timer)
+      rejectReady(
+        new Error(`Local Hono API server exited early with code ${code}. stderr:\n${stderrBuf}`),
+      )
+    })
+
+    const rl = createInterface({ input: child.stdout! })
+    rl.on('line', (line) => {
+      try {
+        const parsed = JSON.parse(line.trim()) as { event?: string; apiUrl?: string }
+        if (parsed.event === 'ready' && parsed.apiUrl) {
+          clearTimeout(timer)
+          rl.close()
+          resolveReady(parsed.apiUrl)
+        }
+      } catch {
+        // Ignore non-JSON lines on stdout.
+      }
+    })
+  })
+
+  return { process: child, apiUrl }
+}
+
 // Fixtures --------------------------------------------------------------------
-// The browser mounts the production `Shell.svelte` component and routes every
-// Tauri IPC command through the real `diffagent-desktop --ipc-bridge` Rust binary.
+// The browser mounts the production `Shell.svelte` component, routes every Tauri IPC command
+// through the real `diffagent-desktop --ipc-bridge` Rust binary, and routes every HTTP/SSE call
+// through a real local Bun Hono API server isolated to the test's DIFFAGENT_HOME.
 export const test = base.extend<{
   desktop: DesktopContext
 }>({
   desktop: [
     async ({ page }, use, testInfo) => {
+      const specName = basename(testInfo.file, '.spec.ts') || 'shell'
       const slug = slugify(`${testInfo.project.name}-${testInfo.title}`)
-      const directory = join(outputsRoot, 'desktop', 'shell', slug)
+      const directory = join(outputsRoot, 'desktop', specName, slug)
       const home = join(directory, 'diffagent-home')
       const ipcLogPath = join(directory, 'ipc.log')
+      const apiLogPath = join(directory, 'api.log')
+      const apiPrettyLogPath = join(directory, 'api.pretty.log')
+      const payloadsDir = join(directory, 'payloads')
+      const screenshotsDir = join(directory, 'screenshots')
 
       assertIsolatedTestHome(home)
       await rm(directory, { recursive: true, force: true })
       await mkdir(home, { recursive: true })
+      await mkdir(payloadsDir, { recursive: true })
+      await mkdir(screenshotsDir, { recursive: true })
       await writeFile(
         ipcLogPath,
-        `# Spec: e2e/desktop/shell.spec.ts\n# Project: ${testInfo.project.name}\n# Test: ${testInfo.title}\n`,
+        `# Spec: ${testInfo.file}\n# Project: ${testInfo.project.name}\n# Test: ${testInfo.title}\n`,
         'utf8',
       )
 
@@ -79,10 +152,17 @@ export const test = base.extend<{
         return logChain
       }
 
+      const apiServer = await spawnLocalApiServer({
+        home,
+        apiLogPath,
+        apiPrettyLogPath,
+      })
+
       const bridge = spawn(desktopBinary, ['--ipc-bridge', home], {
         env: {
           ...isolatedEnv(home),
           DIFFAGENT_IPC_BRIDGE: '1',
+          DIFFAGENT_API_URL: apiServer.apiUrl,
         },
         stdio: ['pipe', 'pipe', 'inherit'],
       })
@@ -144,10 +224,41 @@ export const test = base.extend<{
         directory,
         home,
         ipcLogPath,
+        apiUrl: apiServer.apiUrl,
+        apiLogPath,
+        apiPrettyLogPath,
+        payloadsDir,
+        screenshotsDir,
         emit: (eventName, payload) => emit(page, eventName, payload),
+        resetApi: async (fixture = 'seeded') => {
+          const res = await fetch(`${apiServer.apiUrl}/testing/reset`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ fixture, cleanAgentsDir: true }),
+          })
+          expect(res.status).toBe(204)
+        },
+        saveScreenshot: async (name: string) => {
+          const fileName = name.endsWith('.png') ? name : `${name}.png`
+          const target = join(screenshotsDir, fileName)
+          await page.screenshot({ path: target })
+          return target
+        },
+        savePayload: async (name: string, payload: unknown) => {
+          const fileName = name.endsWith('.json') ? name : `${name}.json`
+          return await writePayloadSnapshot(payloadsDir, fileName, payload)
+        },
+        saveAgentsTree: async (name: string, label: string) => {
+          const fileName = name.endsWith('.txt') ? name : `${name}.txt`
+          const tree = await captureDirectoryTree(join(home, 'agents'), label)
+          return await writeTextSnapshot(payloadsDir, fileName, tree)
+        },
       }
 
       try {
+        await page.addInitScript((url) => {
+          ;(window as unknown as { __DIFFAGENT_API_URL__: string }).__DIFFAGENT_API_URL__ = url
+        }, apiServer.apiUrl)
         await page.exposeFunction(
           'desktopTestInvoke',
           async (command: string, args: Record<string, unknown> = {}) => {
@@ -176,6 +287,7 @@ export const test = base.extend<{
             rl.close()
             bridge.stdin.end()
             bridge.kill()
+            apiServer.process.kill()
             await logChain.catch(() => {})
           }
         }

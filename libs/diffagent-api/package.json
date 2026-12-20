@@ -1,0 +1,33 @@
+{
+  "name": "diffagent-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p ./tsconfig.json",
+    "clean": "rm -rf dist coverage",
+    "dev": "bun run ./src/serve.ts",
+    "lint": "tsc --noEmit -p ./tsconfig.json",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@loglayer/transport-logtape": "^2.3.0",
+    "@logtape/logtape": "^2.4.2",
+    "diffagent-db": "workspace:*",
+    "hono": "^4.12.0",
+    "hono-openapi": "^1.2.0",
+    "loglayer": "^9.4.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.2",
+    "prettier": "3.9.8",
+    "typescript": "6.0.3"
+  }
+}

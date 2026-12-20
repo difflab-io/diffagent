@@ -37,25 +37,32 @@ flowchart TB
 
   subgraph Libs["Shared Libraries (libs/)"]
     UI["diffagent-ui\nSvelte 5 + Helical UI + Ark UI + CVA primitives"]
+    API["diffagent-api\nLayered Hono v4 OpenAPI server + AgentFsStore"]
+    DB["diffagent-db\nDiffagentDbClient + MockDiffagentDbClient + metrics"]
+    API --> DB
   end
 
   subgraph E2E["End-to-End Suites (e2e/)"]
     CLIE2E["e2e/cli\nVitest CLI runner + cli.log"]
-    DESKE2E["e2e/desktop\nPlaywright Chromium & WebKit + ipc.log"]
+    DESKE2E["e2e/desktop\nPlaywright Chromium & WebKit + ipc.log + api.pretty.log"]
   end
 
   WEB --> UI
+  WEB <-->|"HTTP JSON + SSE (DIFFAGENT_API_URL)"| API
   CLI -->|"diffagent open (detached)"| HOST
   HOST -->|"--export-bindings"| WEB
   CLIE2E -->|"spawns"| CLI
   DESKE2E -->|"mounts Shell.svelte"| WEB
   DESKE2E <-->|"stdio JSON (--ipc-bridge)"| HOST
+  DESKE2E <-->|"local Bun server"| API
 ```
 
 - `apps/diffagent-cli` parses CLI flags with Clap, formats terminal and `--json` output through view models in `src/models/`, reports `status`, and spawns `diffagent-desktop` detached on `diffagent open`.
 - `apps/diffagent-desktop` hosts the native Tauri v2 webview (`com.diffagent.desktop`), manages `AppState` and `AppEvents`, exports TypeScript bindings via `tauri-specta`, and serves headless newline-delimited JSON IPC over `tauri::test::MockRuntime` when started with `--ipc-bridge <home>`.
 - `apps/diffagent-web` compiles to static HTML and assets (`@sveltejs/adapter-static`) consumed by `apps/diffagent-desktop`, wiring `WhichKeyProvider`, `WhichKey`, `WhichKeyMode`, `CommandProvider`, `CommandPalette`, `CommandMenu`, `SidebarProvider`, and `HotkeyService`.
 - `libs/diffagent-ui` packages reusable app-agnostic Svelte 5 primitives (`EmptyState`) built on `@cloudvoyant/helical-ui`, `@ark-ui/svelte`, and `class-variance-authority`.
+- `libs/diffagent-db` defines `DiffagentDbClient`, Difflab-aligned metrics rollup schemas, and `MockDiffagentDbClient` ([module docs](diffagent-db/index.md)).
+- `libs/diffagent-api` serves the layered Hono v4 OpenAPI backend, `AgentFsStore` (`$DIFFAGENT_HOME/agents/{slug}/SOUL.md` and `skills/`), and structured JSONL plus UTF-8 badge pretty logs ([module docs](diffagent-api/index.md)).
 - `e2e/cli` and `e2e/desktop` verify compiled CLI binaries and real Rust IPC handlers from TypeScript using Vitest and Playwright across Chromium and WebKit.
 
 ### Data and Control Flow

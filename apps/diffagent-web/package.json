@@ -29,6 +29,7 @@
     "@cloudvoyant/helical-svelte": "0.24.0",
     "@cloudvoyant/helical-ui": "0.24.0",
     "@tauri-apps/api": "2.12.3",
+    "diffagent-db": "workspace:*",
     "diffagent-ui": "workspace:*",
     "lucide-svelte": "0.577.0",
     "manim-web": "0.3.24"

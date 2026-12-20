@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { hasNoAnsiEscapes } from '../common/pretty-log'
 import { test, expect } from './fixtures'
 
 test.describe(
@@ -127,6 +128,60 @@ test.describe(
 
         // Assert
         await expect(menu).toBeVisible()
+      },
+    )
+
+    test(
+      'local Hono API should serve health and OpenAPI, scaffold SOUL.md and skills under isolated DIFFAGENT_HOME, and emit pretty logs without ANSI escapes',
+      { tag: '@smoke' },
+      async ({ desktop }) => {
+        // Arrange
+        await desktop.saveScreenshot('01-shell-baseline')
+        await desktop.resetApi('empty')
+        await desktop.saveAgentsTree('01-before-agents-tree', 'Before creating bot')
+        const beforeBotsRes = await fetch(`${desktop.apiUrl}/bots`)
+        const beforeBots = (await beforeBotsRes.json()) as { bots: unknown[] }
+        await desktop.savePayload('01-before-bots', beforeBots)
+
+        // Act
+        const healthRes = await fetch(`${desktop.apiUrl}/health`)
+        const health = (await healthRes.json()) as { status: string; homeDir: string }
+        const openApiRes = await fetch(`${desktop.apiUrl}/openapi`)
+        const openApi = (await openApiRes.json()) as { info: { title: string } }
+        const createRes = await fetch(`${desktop.apiUrl}/bots`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: 'Release Captain' }),
+        })
+        const created = (await createRes.json()) as { bot: { slug: string } }
+        const skillRes = await fetch(
+          `${desktop.apiUrl}/bots/${created.bot.slug}/skills/release-check`,
+          {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ content: '# Release Check\n\nVerify changelog and build.' }),
+          },
+        )
+        const afterBotsRes = await fetch(`${desktop.apiUrl}/bots`)
+        const afterBots = (await afterBotsRes.json()) as { bots: Array<{ slug: string }> }
+        await desktop.savePayload('02-after-bots', afterBots)
+        await desktop.saveAgentsTree('02-after-agents-tree', 'After creating bot and skill')
+
+        await expect.poll(() => readFile(desktop.apiPrettyLogPath, 'utf8')).toContain('/api/bots')
+        const prettyLog = await readFile(desktop.apiPrettyLogPath, 'utf8')
+
+        // Assert
+        expect(healthRes.status).toBe(200)
+        expect(health.status).toBe('ok')
+        expect(health.homeDir).toBe(desktop.home)
+        expect(openApiRes.status).toBe(200)
+        expect(openApi.info.title).toBe('Diffagent API')
+        expect(beforeBots.bots).toHaveLength(0)
+        expect(createRes.status).toBe(201)
+        expect(skillRes.status).toBe(200)
+        expect(afterBots.bots.map((bot) => bot.slug)).toEqual(['release-captain'])
+        expect(prettyLog).toContain('[diffagent.api]')
+        expect(hasNoAnsiEscapes(prettyLog)).toBe(true)
       },
     )
   },

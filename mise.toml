@@ -24,6 +24,8 @@ run = ["cargo fetch", "bun install"]
 [tasks.build]
 run = [
   "cargo build --workspace",
+  "bun run --filter diffagent-db build",
+  "bun run --filter diffagent-api build",
   "bun run --filter diffagent-ui build",
   "bun run --filter diffagent-web build",
 ]
@@ -33,6 +35,8 @@ depends = ["e2e:typecheck"]
 run = [
   "cargo test --workspace",
   "mise run //apps/diffagent-desktop:test",
+  "bun run --filter diffagent-db test",
+  "bun run --filter diffagent-api test",
   "bun run --filter diffagent-ui test",
   "bun run --filter diffagent-web test",
 ]
@@ -42,6 +46,8 @@ depends = ["e2e:lint", "//e2e/desktop:lint"]
 run = [
   "cargo clippy --workspace --all-targets --all-features -- -D warnings",
   "mise run //apps/diffagent-desktop:lint",
+  "mise run //libs/diffagent-db:lint",
+  "mise run //libs/diffagent-api:lint",
   "mise run //libs/diffagent-ui:lint",
   "mise run //apps/diffagent-web:lint",
 ]
@@ -51,6 +57,8 @@ depends = ["e2e:format", "//e2e/desktop:format"]
 run = [
   "cargo fmt --all",
   "cargo fmt --manifest-path apps/diffagent-desktop/Cargo.toml -p diffagent-desktop",
+  "mise run //libs/diffagent-db:format",
+  "mise run //libs/diffagent-api:format",
   "mise run //libs/diffagent-ui:format",
   "mise run //apps/diffagent-web:format",
 ]
@@ -60,6 +68,8 @@ depends = ["e2e:format:check", "//e2e/desktop:format:check"]
 run = [
   "cargo fmt --all --check",
   "cargo fmt --manifest-path apps/diffagent-desktop/Cargo.toml -p diffagent-desktop --check",
+  "mise run //libs/diffagent-db:format:check",
+  "mise run //libs/diffagent-api:format:check",
   "mise run //libs/diffagent-ui:format:check",
   "mise run //apps/diffagent-web:format:check",
 ]
@@ -68,6 +78,10 @@ run = [
 description = "Run the Diffagent CLI"
 alias = "dev:cli"
 run = "cargo run -p diffagent-cli --bin diffagent --"
+
+[tasks."dev:api"]
+description = "Run the local Diffagent Hono API server"
+run = "mise run //libs/diffagent-api:dev"
 
 [tasks."dev:web"]
 description = "Run the Diffagent web shell in Vite dev mode"
