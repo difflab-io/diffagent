@@ -12,6 +12,25 @@ export {
   type SkillListResponseDto,
   type SkillResponseDto,
 } from './bots.js'
+export {
+  markReadRequestSchema,
+  markReadResponseSchema,
+  messageFeedResponseSchema,
+  resolveApprovalRequestSchema,
+  resolveApprovalResponseSchema,
+  streamChatRequestSchema,
+  type MarkReadRequestDto,
+  type MarkReadResponseDto,
+  type MessageFeedResponseDto,
+  type ResolveApprovalRequestDto,
+  type ResolveApprovalResponseDto,
+  type StreamChatRequestDto,
+} from './chat.js'
 export { apiErrorResponseSchema, type ApiErrorResponseDto } from './error.js'
 export { healthResponseSchema, type HealthResponseDto } from './health.js'
-export { testingResetRequestSchema, type TestingResetRequestDto } from './testing.js'
+export {
+  testingIncomingReplySchema,
+  testingResetRequestSchema,
+  type TestingIncomingReplyDto,
+  type TestingResetRequestDto,
+} from './testing.js'

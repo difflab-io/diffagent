@@ -80,6 +80,7 @@ export class ShellPresenter {
 | `apps/diffagent-web/src/lib/bots/presenter.svelte.ts`    | Reactive Svelte 5 bots presenter and API coordinator        |
 | `apps/diffagent-web/src/lib/bots/view-models.ts`         | Bot dock item view-model mappers                            |
 | `apps/diffagent-web/src/lib/bots/CreateBotDialog.svelte` | Minimal bot creation modal scaffolding `SOUL.md`            |
+| `apps/diffagent-web/src/lib/chat/ChatView.svelte`        | Live SSE streaming chat surface with unread divider         |
 | `apps/diffagent-web/src/lib/clients/apiClient.ts`        | Typed HTTP client targeting `DIFFAGENT_API_URL`             |
 
 ## References

@@ -3,6 +3,7 @@ import { cors } from 'hono/cors'
 import { openAPIRouteHandler } from 'hono-openapi'
 import { BotDiskStore } from 'diffagent-bot'
 import { MockDiffagentDbClient, type DiffagentDbClient, type MockFixtureMode } from 'diffagent-db'
+import { createOpenRouterGateway, type AgentGateway } from 'diffagent-gateway'
 import { createAppLogger, type ILogLayer } from 'tsutils/server/logging'
 import { loadApiEnv, type ApiEnv } from './env.js'
 import {
@@ -10,8 +11,13 @@ import {
   createLoggingMiddleware,
   createVersionMiddleware,
 } from './middleware/index.js'
-import { createBotRoutes, createHealthRoutes, createTestingRoutes } from './routes/index.js'
-import { BotService, DIFFAGENT_API_VERSION, VersionService } from './services/index.js'
+import {
+  createBotRoutes,
+  createChatRoutes,
+  createHealthRoutes,
+  createTestingRoutes,
+} from './routes/index.js'
+import { BotService, ChatService, DIFFAGENT_API_VERSION, VersionService } from './services/index.js'
 
 // Constants -------------------------------------------------------------------
 /** Shared OpenAPI documentation metadata served at `GET /api/openapi`. */
@@ -29,6 +35,7 @@ export const OPENAPI_DOCUMENTATION = {
 export interface CreateApiAppOptions {
   db?: DiffagentDbClient
   botStore?: BotDiskStore
+  gateway?: AgentGateway
   homeDir?: string
   fixture?: MockFixtureMode
   testingEnabled?: boolean
@@ -41,6 +48,7 @@ export interface ApiAppInstance {
   app: Hono<ApiEnv>
   db: DiffagentDbClient
   botStore: BotDiskStore
+  gateway: AgentGateway
   homeDir: string
   testingEnabled: boolean
 }
@@ -49,7 +57,7 @@ export interface ApiAppInstance {
 /**
  * Compose the layered Hono `/api` application from middleware, services, and route groups.
  *
- * @param options - Optional storage, filesystem, home directory, and testing flags.
+ * @param options - Optional storage, disk store, gateway, home directory, and testing flags.
  * @returns Composed Hono app and underlying service instances.
  */
 export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance {
@@ -67,8 +75,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
       openRouterKeyConfigured: config.openRouterKeyConfigured,
     })
   const botStore = options.botStore ?? new BotDiskStore(config.homeDir)
+  const gateway = options.gateway ?? createOpenRouterGateway()
   const versionService = new VersionService()
   const botService = new BotService(db, botStore)
+  const chatService = new ChatService(db, botStore, gateway)
   const logger = options.logger ?? createAppLogger(['api'])
 
   const app = new Hono<ApiEnv>().basePath('/api')
@@ -83,6 +93,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
 
   app.route('/health', createHealthRoutes(versionService, config.homeDir, config.testingEnabled))
   app.route('/bots', createBotRoutes(botService))
+  app.route('/bots', createChatRoutes(chatService))
 
   if (config.testingEnabled) {
     app.route('/testing', createTestingRoutes(db, botStore))
@@ -99,6 +110,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
     app,
     db,
     botStore,
+    gateway,
     homeDir: config.homeDir,
     testingEnabled: config.testingEnabled,
   }

@@ -1,4 +1,14 @@
-import type { BotRecord, BotSkillRecord, CreateBotInput, UpdateBotInput } from 'diffagent-db'
+import type {
+  ApprovalDecision,
+  ApprovalRequest,
+  BotRecord,
+  BotSkillRecord,
+  ChatMessageRecord,
+  CreateBotInput,
+  ExecutionStep,
+  MessageFeed,
+  UpdateBotInput,
+} from 'diffagent-db'
 
 // Constants -------------------------------------------------------------------
 const DEFAULT_API_BASE_URL = '/api'
@@ -17,6 +27,19 @@ export interface BotPayload {
   bot: BotRecord
   agentDir?: string
 }
+
+/** Parsed Server-Sent Event frame emitted by `POST /api/bots/:botId/chat/stream`. */
+export type ChatStreamEvent =
+  | { event: 'message_start'; data: { userMessage: ChatMessageRecord; assistantMessageId: string } }
+  | { event: 'step_start'; data: { step: ExecutionStep } }
+  | { event: 'step_end'; data: { stepId: string; durationMs: number; summary: string } }
+  | { event: 'text_delta'; data: { delta: string } }
+  | { event: 'approval_required'; data: { approval: ApprovalRequest } }
+  | { event: 'turn_complete'; data: { message: ChatMessageRecord } }
+  | { event: 'turn_error'; data: { code: string; message: string } }
+
+/** Minimal fetch signature compatible with both browser `window.fetch` and Bun `fetch`. */
+export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
 
 /** Structured error thrown when the Diffagent Hono API responds with a 4xx or 5xx status. */
 export class ApiClientError extends Error {
@@ -66,12 +89,27 @@ export function resolveApiBaseUrl(): string {
   return DEFAULT_API_BASE_URL
 }
 
-// API -------------------------------------------------------------------------
-/** Minimal fetch signature compatible with both browser `window.fetch` and Bun `fetch`. */
-export type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+function parseSseBlock(block: string): ChatStreamEvent | null {
+  let eventName = ''
+  const dataLines: string[] = []
+  for (const rawLine of block.split('\n')) {
+    const line = rawLine.replace(/\r$/, '')
+    if (line.startsWith('event:')) {
+      eventName = line.slice(6).trim()
+    } else if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart())
+    }
+  }
+  if (!eventName || dataLines.length === 0) return null
+  return {
+    event: eventName,
+    data: JSON.parse(dataLines.join('\n')),
+  } as ChatStreamEvent
+}
 
+// API -------------------------------------------------------------------------
 /**
- * Typed HTTP client isolating `apps/diffagent-web` behind the swappable Hono `/api` boundary.
+ * Typed HTTP and SSE client isolating `apps/diffagent-web` behind the swappable Hono `/api` boundary.
  */
 export class ApiClient {
   private readonly getBaseUrl: () => string
@@ -149,6 +187,92 @@ export class ApiClient {
       'DELETE',
       `/bots/${encodeURIComponent(botId)}/skills/${encodeURIComponent(skillName)}`,
     )
+  }
+
+  /** Fetch persistent desktop chat messages and unread metadata for a bot. */
+  async listMessages(botId: string): Promise<MessageFeed> {
+    return await this.requestJson<MessageFeed>('GET', `/bots/${encodeURIComponent(botId)}/messages`)
+  }
+
+  /**
+   * Send a prompt to a bot and yield live SSE events over `POST /api/bots/:botId/chat/stream`.
+   *
+   * @param botId - Target bot slug.
+   * @param content - User prompt text.
+   * @param signal - Optional `AbortSignal` to cancel an in-flight stream.
+   */
+  async *streamChat(
+    botId: string,
+    content: string,
+    signal?: AbortSignal,
+  ): AsyncIterable<ChatStreamEvent> {
+    const url = `${this.getBaseUrl()}/bots/${encodeURIComponent(botId)}/chat/stream`
+    const response = await this.fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+      body: JSON.stringify({ content }),
+      signal,
+    })
+
+    if (!response.ok || !response.body) {
+      let code = 'upstream_error'
+      let message = `HTTP ${response.status}`
+      try {
+        const parsed = (await response.json()) as { error?: { code?: string; message?: string } }
+        if (parsed.error?.code) code = parsed.error.code
+        if (parsed.error?.message) message = parsed.error.message
+      } catch {
+        // Keep HTTP fallback message.
+      }
+      throw new ApiClientError(response.status, code, message)
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split(/\r?\n\r?\n/)
+        buffer = parts.pop() ?? ''
+        for (const block of parts) {
+          const parsed = parseSseBlock(block)
+          if (parsed) yield parsed
+        }
+      }
+      if (buffer.trim().length > 0) {
+        const trailing = parseSseBlock(buffer)
+        if (trailing) yield trailing
+      }
+    } finally {
+      reader.releaseLock()
+    }
+  }
+
+  /** Advance a bot's read cursor and clear its left-rail unread badge. */
+  async markRead(botId: string, lastReadMessageId: string): Promise<{ unreadCount: number }> {
+    return await this.requestJson<{ unreadCount: number }>(
+      'POST',
+      `/bots/${encodeURIComponent(botId)}/read`,
+      { lastReadMessageId },
+    )
+  }
+
+  /** Resolve a pending inline tool approval card on a bot's chat stream. */
+  async resolveApproval(
+    botId: string,
+    approvalId: string,
+    decision: ApprovalDecision,
+  ): Promise<ApprovalRequest> {
+    const payload = await this.requestJson<{ approval: ApprovalRequest }>(
+      'POST',
+      `/bots/${encodeURIComponent(botId)}/approvals/${encodeURIComponent(approvalId)}`,
+      { decision },
+    )
+    return payload.approval
   }
 
   private async requestJson<T>(method: string, path: string, body?: unknown): Promise<T> {

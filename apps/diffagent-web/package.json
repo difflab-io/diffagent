@@ -31,7 +31,9 @@
     "@tauri-apps/api": "2.12.3",
     "diffagent-db": "workspace:*",
     "diffagent-ui": "workspace:*",
+    "dompurify": "^3.5.2",
     "lucide-svelte": "0.577.0",
-    "manim-web": "0.3.24"
+    "manim-web": "0.3.24",
+    "marked": "^18.4.2"
   }
 }

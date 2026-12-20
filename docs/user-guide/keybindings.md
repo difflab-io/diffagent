@@ -6,13 +6,15 @@ Diffagent ships with modal keyboard navigation powered by Helical `WhichKey`, `C
 
 ## Direct shortcuts
 
-| Shortcut    | Mode             | Action                                                    | Command ID             |
-| ----------- | ---------------- | --------------------------------------------------------- | ---------------------- |
-| `:`         | Normal, Select   | Open the active Command Palette or Command Menu           | `command.open`         |
-| `Mod+k`     | Any              | Toggle Command Palette or Command Menu                    | `command.open`         |
-| `Control+e` | Normal, Select   | Toggle the embedded right bot settings sidebar            | `shell.toggleSettings` |
-| `Escape`    | Sidebar / Dialog | Close the active right sidebar, modal dialog, or explorer | —                      |
-| `gw`        | Normal           | Start 2D home-row jump labels over visible controls       | `jump.start`           |
+| Shortcut      | Mode             | Action                                                    | Command ID             |
+| ------------- | ---------------- | --------------------------------------------------------- | ---------------------- |
+| `:`           | Normal, Select   | Open the active Command Palette or Command Menu           | `command.open`         |
+| `Mod+k`       | Any              | Toggle Command Palette or Command Menu                    | `command.open`         |
+| `Control+e`   | Normal, Select   | Toggle the embedded right bot settings sidebar            | `shell.toggleSettings` |
+| `Escape`      | Sidebar / Dialog | Close the active right sidebar, modal dialog, or explorer | —                      |
+| `Enter`       | Chat Composer    | Send the current message to the active bot                | —                      |
+| `Shift+Enter` | Chat Composer    | Insert a newline inside the floating composer             | —                      |
+| `gw`          | Normal           | Start 2D home-row jump labels over visible controls       | `jump.start`           |
 
 ## Leader chords (`Space`)
 
