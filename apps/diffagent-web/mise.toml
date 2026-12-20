@@ -8,7 +8,7 @@ run = 'echo "Workspace dependencies installed"'
 
 [tasks.build]
 description = "Build the static web application"
-depends = ["install", "//libs/diffagent-db:build", "//libs/diffagent-ui:build"]
+depends = ["install", "//libs/diffagent-avatar:build", "//libs/diffagent-db:build", "//libs/diffagent-ui:build"]
 run = "bun run build"
 
 [tasks.clean]
@@ -22,7 +22,7 @@ run = "bun run test"
 
 [tasks.lint]
 description = "Type-check the application"
-depends = ["install", "//libs/diffagent-db:build", "//libs/diffagent-ui:build"]
+depends = ["install", "//libs/diffagent-avatar:build", "//libs/diffagent-db:build", "//libs/diffagent-ui:build"]
 dir = "{{ config_root }}/.."
 run = [
   "bunx --no-install eslint --config ../eslint.config.js \"$MISE_PROJECT_ROOT\" --no-warn-ignored",

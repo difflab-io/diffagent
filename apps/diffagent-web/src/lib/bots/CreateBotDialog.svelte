@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { AvatarShape, CreateBotInput } from 'diffagent-db'
   import {
     Button,
     Dialog,
@@ -14,23 +13,19 @@
     FieldLabel,
     Input,
     Notice,
-    ToggleGroup,
-    ToggleGroupItem,
   } from '@cloudvoyant/helical-svelte'
+  import {
+    listAvatars,
+    PRIMARY_COLOR_SWATCHES,
+    renderAvatarSvg,
+    SECONDARY_COLOR_SWATCHES,
+  } from 'diffagent-avatar'
+  import type { CreateBotInput } from 'diffagent-db'
+  import { AvatarPicker, type AvatarPickerOption } from 'diffagent-ui'
   import X from 'lucide-svelte/icons/x'
-  import BotAvatarBadge from './BotAvatarBadge.svelte'
 
   // Constants -----------------------------------------------------------------
-  const SHAPES: readonly AvatarShape[] = ['squircle', 'circle', 'diamond', 'hex', 'triangle']
-
-  const COLOR_SWATCHES = [
-    { label: 'Cobalt', primary: '#2563eb', secondary: '#93c5fd' },
-    { label: 'Violet', primary: '#7c3aed', secondary: '#ddd6fe' },
-    { label: 'Emerald', primary: '#059669', secondary: '#a7f3d0' },
-    { label: 'Amber', primary: '#d97706', secondary: '#fde68a' },
-    { label: 'Crimson', primary: '#dc2626', secondary: '#fecaca' },
-    { label: 'Slate', primary: '#1e293b', secondary: '#cbd5e1' },
-  ] as const
+  const CATALOG = listAvatars()
 
   // Props ---------------------------------------------------------------------
   interface CreateBotDialogProps {
@@ -42,26 +37,47 @@
 
   // State ---------------------------------------------------------------------
   let name = $state('')
-  let shape = $state<AvatarShape>('squircle')
-  let colorIndex = $state(0)
+  let avatarId = $state('bot-01')
+  let primaryColor = $state('#2563eb')
+  let secondaryColor = $state('#93c5fd')
   let submitting = $state(false)
   let errorMessage = $state<string | null>(null)
 
-  const selectedSwatch = $derived(COLOR_SWATCHES[colorIndex] ?? COLOR_SWATCHES[0])
-  const previewAvatar = $derived({
-    id: 'bot-01',
-    primaryColor: selectedSwatch.primary,
-    secondaryColor: selectedSwatch.secondary,
-    shape,
-  })
+  const previewSvg = $derived(renderAvatarSvg({ id: avatarId, primaryColor, secondaryColor }, 52))
+
+  const pickerOptions = $derived<AvatarPickerOption[]>(
+    CATALOG.map((item) => ({
+      id: item.id,
+      name: item.name,
+      svg: renderAvatarSvg(
+        {
+          id: item.id,
+          primaryColor: item.id === avatarId ? primaryColor : item.defaultPrimary,
+          secondaryColor: item.id === avatarId ? secondaryColor : item.defaultSecondary,
+        },
+        24,
+      ),
+    })),
+  )
+
   const canSubmit = $derived(name.trim().length > 0 && !submitting)
 
   // Methods -------------------------------------------------------------------
   function resetForm(): void {
     name = ''
-    shape = 'squircle'
-    colorIndex = 0
+    avatarId = 'bot-01'
+    primaryColor = '#2563eb'
+    secondaryColor = '#93c5fd'
     errorMessage = null
+  }
+
+  function handleSelectAvatar(nextId: string): void {
+    avatarId = nextId
+    const match = CATALOG.find((item) => item.id === nextId)
+    if (match) {
+      primaryColor = match.defaultPrimary
+      secondaryColor = match.defaultSecondary
+    }
   }
 
   function handleClose(): void {
@@ -78,7 +94,12 @@
     try {
       await onCreate({
         name: name.trim(),
-        avatar: previewAvatar,
+        avatar: {
+          id: avatarId,
+          primaryColor,
+          secondaryColor,
+          shape: 'squircle',
+        },
       })
       resetForm()
     } catch (err) {
@@ -111,12 +132,8 @@
       </DialogHeader>
 
       <form class="mt-3 flex flex-col gap-3.5" onsubmit={handleSubmit}>
-        <div class="flex justify-center rounded-lg border border-border/60 bg-muted/20 py-3">
-          <BotAvatarBadge name={name || 'New Bot'} avatar={previewAvatar} size="lg" />
-        </div>
-
         <Field>
-          <FieldLabel class="text-[11px] font-medium">Name</FieldLabel>
+          <FieldLabel class="text-xs font-medium text-muted-foreground">Name</FieldLabel>
           <Input
             size="sm"
             value={name}
@@ -129,66 +146,22 @@
           />
         </Field>
 
-        <Field>
-          <FieldLabel class="text-[11px] font-medium">Avatar shape</FieldLabel>
-          <ToggleGroup
-            value={[shape]}
-            multiple={false}
-            aria-label="Avatar shape"
-            class="grid grid-cols-5 gap-1.5"
-            onValueChange={({ value: next }) => {
-              const candidate = next[0] as AvatarShape | undefined
-              if (candidate) shape = candidate
-            }}
-          >
-            {#each SHAPES as item (item)}
-              <ToggleGroupItem
-                value={item}
-                variant="outline"
-                size="sm"
-                data-testid="create-bot-shape-{item}"
-                class="h-11 justify-center p-1.5"
-              >
-                <BotAvatarBadge
-                  name={name || 'DA'}
-                  avatar={{ ...previewAvatar, shape: item }}
-                  size="sm"
-                />
-              </ToggleGroupItem>
-            {/each}
-          </ToggleGroup>
-        </Field>
-
-        <Field>
-          <FieldLabel class="text-[11px] font-medium">Color</FieldLabel>
-          <ToggleGroup
-            value={[String(colorIndex)]}
-            multiple={false}
-            aria-label="Bot color"
-            class="flex flex-wrap items-center gap-1.5"
-            onValueChange={({ value: next }) => {
-              const parsed = Number(next[0])
-              if (!Number.isNaN(parsed)) colorIndex = parsed
-            }}
-          >
-            {#each COLOR_SWATCHES as swatch, idx (swatch.primary)}
-              <ToggleGroupItem
-                value={String(idx)}
-                variant="outline"
-                size="sm"
-                aria-label="Color {swatch.label}"
-                title={swatch.label}
-                data-testid="create-bot-color-{swatch.label.toLowerCase()}"
-                class="size-7 rounded-full p-0 {colorIndex === idx
-                  ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background'
-                  : ''}"
-              >
-                <span class="block size-4 rounded-full" style="background-color: {swatch.primary}"
-                ></span>
-              </ToggleGroupItem>
-            {/each}
-          </ToggleGroup>
-        </Field>
+        <AvatarPicker
+          avatars={pickerOptions}
+          selectedId={avatarId}
+          {previewSvg}
+          {primaryColor}
+          {secondaryColor}
+          primarySwatches={PRIMARY_COLOR_SWATCHES}
+          secondarySwatches={SECONDARY_COLOR_SWATCHES}
+          onSelectAvatar={handleSelectAvatar}
+          onPrimaryColorChange={(hex) => {
+            primaryColor = hex
+          }}
+          onSecondaryColorChange={(hex) => {
+            secondaryColor = hex
+          }}
+        />
 
         {#if errorMessage}
           <Notice variant="error">{errorMessage}</Notice>

@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    Badge,
     Button,
     Field,
     FieldLabel,
@@ -19,7 +18,14 @@
     SwitchThumb,
     Textarea,
   } from '@cloudvoyant/helical-svelte'
+  import {
+    listAvatars,
+    PRIMARY_COLOR_SWATCHES,
+    renderAvatarSvg,
+    SECONDARY_COLOR_SWATCHES,
+  } from 'diffagent-avatar'
   import type { BotConnectionPolicy, BotRecord, BotSkillRecord } from 'diffagent-db'
+  import { AvatarPicker, type AvatarPickerOption } from 'diffagent-ui'
   import Check from 'lucide-svelte/icons/check'
   import ChevronDown from 'lucide-svelte/icons/chevron-down'
   import FileCode from 'lucide-svelte/icons/file-code'
@@ -27,9 +33,10 @@
   import Trash2 from 'lucide-svelte/icons/trash-2'
   import { apiClient, type ApiClient } from '../clients/apiClient'
   import RightSidebar, { type RightSidebarTab } from '../shell/RightSidebar.svelte'
-  import BotAvatarBadge from './BotAvatarBadge.svelte'
 
   // Constants -----------------------------------------------------------------
+  const AVATAR_CATALOG = listAvatars()
+
   const SETTINGS_TABS: readonly RightSidebarTab[] = [
     { id: 'general', label: 'General' },
     { id: 'connections', label: 'Connections' },
@@ -58,6 +65,9 @@
   let name = $state('')
   let model = $state('')
   let soul = $state('')
+  let avatarId = $state('bot-01')
+  let primaryColor = $state('#2563eb')
+  let secondaryColor = $state('#93c5fd')
   let agentDir = $state<string | null>(null)
   let skills = $state<BotSkillRecord[]>([])
   let skillsLoading = $state(false)
@@ -77,6 +87,25 @@
   let loadSequence = 0
   const currentBotId = $derived(bot.id)
   const drawerOpen = $derived(open)
+
+  const avatarPreviewSvg = $derived(
+    renderAvatarSvg({ id: avatarId, primaryColor, secondaryColor }, 52),
+  )
+
+  const avatarOptions = $derived<AvatarPickerOption[]>(
+    AVATAR_CATALOG.map((item) => ({
+      id: item.id,
+      name: item.name,
+      svg: renderAvatarSvg(
+        {
+          id: item.id,
+          primaryColor: item.id === avatarId ? primaryColor : item.defaultPrimary,
+          secondaryColor: item.id === avatarId ? secondaryColor : item.defaultSecondary,
+        },
+        24,
+      ),
+    })),
+  )
 
   const modelSelectItems = $derived(
     MODEL_OPTIONS.some((option) => option.value === model) || !model
@@ -107,6 +136,9 @@
       name = detail.bot.name
       model = detail.bot.model
       soul = detail.bot.soul
+      avatarId = detail.bot.avatar.id
+      primaryColor = detail.bot.avatar.primaryColor
+      secondaryColor = detail.bot.avatar.secondaryColor
       agentDir = detail.agentDir ?? null
       skills = fetchedSkills
     } catch (err) {
@@ -135,6 +167,12 @@
         name: trimmedName,
         model: model.trim(),
         soul,
+        avatar: {
+          id: avatarId,
+          primaryColor,
+          secondaryColor,
+          shape: bot.avatar.shape,
+        },
       })
       if (result.agentDir) agentDir = result.agentDir
       onBotUpdated(result.bot)
@@ -307,37 +345,30 @@
         </Select>
       </Field>
 
-      <section
-        class="rounded-xl border border-border/70 bg-muted/25 p-3"
-        data-testid="settings-appearance-section"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-muted-foreground">Appearance</span>
-          <Badge variant="subtle" color="secondary" size="xs" class="font-mono">
-            {bot.avatar.id}
-          </Badge>
-        </div>
-        <div class="mt-2.5 flex items-center gap-3">
-          <BotAvatarBadge name={name || bot.name} avatar={bot.avatar} size="lg" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-              <span
-                class="inline-block size-3 rounded-xs border border-border"
-                style="background-color: {bot.avatar.primaryColor};"
-              ></span>
-              <span>{bot.avatar.primaryColor}</span>
-              <span
-                class="inline-block size-3 rounded-xs border border-border"
-                style="background-color: {bot.avatar.secondaryColor};"
-              ></span>
-              <span>{bot.avatar.secondaryColor}</span>
-            </div>
-            <p class="mt-1 text-[11px] text-muted-foreground">
-              Pixel-art avatars and color customization land in Phase 7.
-            </p>
-          </div>
-        </div>
-      </section>
+      <div class="flex flex-col gap-1.5" data-testid="settings-appearance-section">
+        <span class="text-xs font-medium text-muted-foreground">Appearance</span>
+        <AvatarPicker
+          avatars={avatarOptions}
+          selectedId={avatarId}
+          previewSvg={avatarPreviewSvg}
+          {primaryColor}
+          {secondaryColor}
+          primarySwatches={PRIMARY_COLOR_SWATCHES}
+          secondarySwatches={SECONDARY_COLOR_SWATCHES}
+          onSelectAvatar={(nextId) => {
+            avatarId = nextId
+            generalSaved = false
+          }}
+          onPrimaryColorChange={(hex) => {
+            primaryColor = hex
+            generalSaved = false
+          }}
+          onSecondaryColorChange={(hex) => {
+            secondaryColor = hex
+            generalSaved = false
+          }}
+        />
+      </div>
 
       <Field>
         <div class="flex items-center justify-between gap-2">

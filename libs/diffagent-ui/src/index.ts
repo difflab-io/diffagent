@@ -1,3 +1,10 @@
+export { default as AvatarPicker } from './avatar-picker/AvatarPicker.svelte'
+export { avatarPickerStyles } from './avatar-picker/styles'
+export type {
+  AvatarColorSwatch,
+  AvatarPickerOption,
+  AvatarPickerProps,
+} from './avatar-picker/types'
 export { default as ChatComposer } from './chat/ChatComposer.svelte'
 export { default as ChatMessage } from './chat/ChatMessage.svelte'
 export { default as ScrollToBottomButton } from './chat/ScrollToBottomButton.svelte'

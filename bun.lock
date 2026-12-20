@@ -24,6 +24,7 @@
         "@cloudvoyant/helical-svelte": "0.24.0",
         "@cloudvoyant/helical-ui": "0.24.0",
         "@tauri-apps/api": "2.12.3",
+        "diffagent-avatar": "workspace:*",
         "diffagent-db": "workspace:*",
         "diffagent-ui": "workspace:*",
         "dompurify": "^3.5.2",
@@ -58,6 +59,18 @@
         "hono-openapi": "^1.2.0",
         "tsutils": "workspace:*",
         "zod": "4.6.5",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.2",
+        "prettier": "3.9.8",
+        "typescript": "6.0.3",
+      },
+    },
+    "libs/diffagent-avatar": {
+      "name": "diffagent-avatar",
+      "version": "0.0.0",
+      "dependencies": {
+        "tsutils": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "1.4.2",
@@ -919,6 +932,8 @@
     "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "^2.0.0" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
     "diffagent-api": ["diffagent-api@workspace:libs/diffagent-api"],
+
+    "diffagent-avatar": ["diffagent-avatar@workspace:libs/diffagent-avatar"],
 
     "diffagent-bot": ["diffagent-bot@workspace:libs/diffagent-bot"],
 
