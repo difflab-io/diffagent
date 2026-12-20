@@ -28,6 +28,21 @@ export {
   type ResolveApprovalResponseDto,
   type StreamChatRequestDto,
 } from './chat.js'
+export {
+  connectorListQuerySchema,
+  connectorListResponseSchema,
+  connectorResponseSchema,
+  createCustomMcpRequestSchema,
+  patchConnectorRequestSchema,
+  updateUserSettingsRequestSchema,
+  userSettingsResponseSchema,
+  type ConnectorListQueryDto,
+  type ConnectorListResponseDto,
+  type ConnectorResponseDto,
+  type PatchConnectorRequestDto,
+  type UpdateUserSettingsRequestDto,
+  type UserSettingsResponseDto,
+} from './connectors.js'
 export { apiErrorResponseSchema, type ApiErrorResponseDto } from './error.js'
 export { healthResponseSchema, type HealthResponseDto } from './health.js'
 export {
