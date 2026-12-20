@@ -69,20 +69,22 @@ export class ShellPresenter {
 
 ## Implementation
 
-| Path                                                       | Role                                                        |
-| ---------------------------------------------------------- | ----------------------------------------------------------- |
-| `apps/diffagent-web/src/lib/shell/Shell.svelte`            | Full console shell with Helical `Navbar` and `RightSidebar` |
-| `apps/diffagent-web/src/lib/shell/RightSidebar.svelte`     | Embedded right sidebar anchored beneath the navbar          |
-| `apps/diffagent-web/src/lib/shell/presenter.svelte.ts`     | Reactive shell tab, surface, and sidebar presenter          |
-| `apps/diffagent-web/src/lib/shell/hotkeys.svelte.ts`       | `WhichKey`, `CommandPalette`, and `CommandMenu` presenter   |
-| `apps/diffagent-web/src/lib/shell/view-models.ts`          | Workspace tab list and header presentation view models      |
-| `apps/diffagent-web/src/lib/bots/BotDock.svelte`           | Left vertical bot dock with unread badges and account menu  |
-| `apps/diffagent-web/src/lib/bots/presenter.svelte.ts`      | Reactive Svelte 5 bots presenter and API coordinator        |
-| `apps/diffagent-web/src/lib/bots/view-models.ts`           | Bot dock item view-model mappers                            |
-| `apps/diffagent-web/src/lib/bots/CreateBotDialog.svelte`   | Minimal bot creation modal scaffolding `SOUL.md`            |
-| `apps/diffagent-web/src/lib/bots/BotSettingsDrawer.svelte` | Embedded bot settings (`General` + `Connections`) sidebar   |
-| `apps/diffagent-web/src/lib/chat/ChatView.svelte`          | Live SSE streaming chat surface with unread divider         |
-| `apps/diffagent-web/src/lib/clients/apiClient.ts`          | Typed HTTP client targeting `DIFFAGENT_API_URL`             |
+| Path                                                           | Role                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------- |
+| `apps/diffagent-web/src/lib/shell/Shell.svelte`                | Full console shell with Helical `Navbar` and `RightSidebar`   |
+| `apps/diffagent-web/src/lib/shell/RightSidebar.svelte`         | Embedded right sidebar anchored beneath the navbar            |
+| `apps/diffagent-web/src/lib/shell/presenter.svelte.ts`         | Reactive shell tab, surface, and sidebar presenter            |
+| `apps/diffagent-web/src/lib/shell/hotkeys.svelte.ts`           | `WhichKey`, `CommandPalette`, and `CommandMenu` presenter     |
+| `apps/diffagent-web/src/lib/shell/view-models.ts`              | Workspace tab list and header presentation view models        |
+| `apps/diffagent-web/src/lib/bots/BotDock.svelte`               | Left vertical bot dock with unread badges and account menu    |
+| `apps/diffagent-web/src/lib/bots/presenter.svelte.ts`          | Reactive Svelte 5 bots presenter and API coordinator          |
+| `apps/diffagent-web/src/lib/bots/view-models.ts`               | Bot dock item view-model mappers                              |
+| `apps/diffagent-web/src/lib/bots/CreateBotDialog.svelte`       | Minimal bot creation modal scaffolding `SOUL.md`              |
+| `apps/diffagent-web/src/lib/bots/BotSettingsDrawer.svelte`     | Embedded bot settings (`General` + `Connections`) sidebar     |
+| `apps/diffagent-web/src/lib/chat/ChatView.svelte`              | Live SSE streaming chat surface with unread divider           |
+| `apps/diffagent-web/src/lib/observability/SessionsView.svelte` | Multi-channel session search and transcript explorer          |
+| `apps/diffagent-web/src/lib/observability/StatsView.svelte`    | Difflab-aligned KPI cards, charts, breakdowns, and CSV export |
+| `apps/diffagent-web/src/lib/clients/apiClient.ts`              | Typed HTTP client targeting `DIFFAGENT_API_URL`               |
 
 ## References
 

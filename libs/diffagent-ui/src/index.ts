@@ -10,3 +10,6 @@ export type {
   UnreadDividerProps,
 } from './chat/types'
 export { default as UnreadDivider } from './chat/UnreadDivider.svelte'
+export { default as StatCard } from './stat-card/StatCard.svelte'
+export { statCardStyles } from './stat-card/styles'
+export type { StatCardProps } from './stat-card/types'

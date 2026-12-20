@@ -15,9 +15,17 @@ import {
   createBotRoutes,
   createChatRoutes,
   createHealthRoutes,
+  createMetricsRoutes,
+  createSessionRoutes,
   createTestingRoutes,
 } from './routes/index.js'
-import { BotService, ChatService, DIFFAGENT_API_VERSION, VersionService } from './services/index.js'
+import {
+  BotService,
+  ChatService,
+  DIFFAGENT_API_VERSION,
+  ObservabilityService,
+  VersionService,
+} from './services/index.js'
 
 // Constants -------------------------------------------------------------------
 /** Shared OpenAPI documentation metadata served at `GET /api/openapi`. */
@@ -79,6 +87,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   const versionService = new VersionService()
   const botService = new BotService(db, botStore)
   const chatService = new ChatService(db, botStore, gateway)
+  const observabilityService = new ObservabilityService(db, botStore)
   const logger = options.logger ?? createAppLogger(['api'])
 
   const app = new Hono<ApiEnv>().basePath('/api')
@@ -94,6 +103,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   app.route('/health', createHealthRoutes(versionService, config.homeDir, config.testingEnabled))
   app.route('/bots', createBotRoutes(botService))
   app.route('/bots', createChatRoutes(chatService))
+  app.route('/bots', createSessionRoutes(observabilityService))
+  app.route('/metrics', createMetricsRoutes(observabilityService))
 
   if (config.testingEnabled) {
     app.route('/testing', createTestingRoutes(db, botStore))
