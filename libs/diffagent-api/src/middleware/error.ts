@@ -1,3 +1,4 @@
+import { DiffagentBotError } from 'diffagent-bot'
 import type { Context, ErrorHandler } from 'hono'
 import { annotateWideEvent } from 'tsutils/server/logging'
 import type { ApiEnv } from '../env.js'
@@ -69,6 +70,23 @@ export function createErrorHandler(versionService: VersionService): ErrorHandler
           },
         },
         error.status,
+      )
+    }
+
+    if (error instanceof DiffagentBotError) {
+      annotateWideEvent({
+        status: 400,
+        error_code: 'invalid_input',
+        error_message: error.message,
+      })
+      return c.json(
+        {
+          error: {
+            code: 'invalid_input',
+            message: error.message,
+          },
+        },
+        400,
       )
     }
 

@@ -13,9 +13,10 @@
 
 ### Repository layout
 
-- Place deployable binaries and shells under `apps/` (`diffagent-cli`, `diffagent-desktop`, `diffagent-web`), shared packages under `libs/` (`tsutils`, `diffagent-db`, `diffagent-api`, `diffagent-ui`), TypeScript end-to-end suites under `e2e/` (`common`, `cli`, `desktop`), and maintained references under [`docs/`](docs/architecture/index.md).
+- Place deployable binaries and shells under `apps/` (`diffagent-cli`, `diffagent-desktop`, `diffagent-web`), shared packages under `libs/` (`tsutils`, `diffagent-bot`, `diffagent-db`, `diffagent-api`, `diffagent-ui`), TypeScript end-to-end suites under `e2e/` (`common`, `cli`, `desktop`), and maintained references under [`docs/`](docs/architecture/index.md).
 - Place generic cross-workspace TypeScript utilities in `libs/tsutils`, separating runtime-specific exports into `src/client/` and `src/server/` subdirectories with matching module names (such as `logging.ts`).
-- Keep `libs/diffagent-ui` strictly for application-agnostic UI primitives; place feature-specific components and services inside `apps/diffagent-web/src/lib/<feature>/` (`shell/`, `bots/`, `chat/`, `observability/`, `connectors/`).
+- Keep declarative bot disk operations (reading, writing, and scaffolding `SOUL.md` directives and `skills/*/SKILL.md` under `$DIFFAGENT_HOME/agents/{slug}/`) in `libs/diffagent-bot`, documented under `docs/architecture/diffagent-bot/index.md`.
+- Keep `libs/diffagent-ui` strictly for application-agnostic UI primitives; place feature components, reactive presenters (`presenter.svelte.ts`), and view models (`view-models.ts`) inside `apps/diffagent-web/src/lib/<feature>/` (`shell/`, `bots/`, `chat/`, `observability/`, `connectors/`). Keep dependency-injected domain services strictly inside the API (`libs/diffagent-api/src/services/`), never inside frontend feature directories.
 - Retain git-ignored E2E artifacts under `e2e/outputs/<suite>/<spec>/<test-slug>/` (`cli.log` or `ipc.log` plus `diffagent-home/`) after both passing and failing runs for direct inspection.
 
 ### File layout
@@ -55,7 +56,7 @@
 
 - Write all end-to-end tests in TypeScript under [`e2e/`](e2e/README.md) (`e2e/cli` with Vitest and `e2e/desktop` with Playwright across Chromium and WebKit). Never add Rust E2E suites under `apps/*/tests/`.
 - Keep UI primitive unit tests upstream in `helical-ui`. Do not add CVA class-string assertions, static markup tests, or test-harness self-tests in this repository; `libs/diffagent-ui` and `apps/diffagent-web` run `bun test --pass-with-no-tests`.
-- Structure stateless command specs action-first (`describe('when <action>', ...)` outside with flat `it('should <outcome> given <condition>')` leaves) and group stateful desktop shell specs under `test.describe('given a mounted desktop shell over --ipc-bridge', ...)` with flat `<subject> should <outcome>` leaves.
+- Structure stateless command specs action-first (`describe('when <action>', ...)` outside with flat `it('should <outcome> given <condition>')` leaves). Structure stateful desktop specs in plain user language (`Given <user state>` / `When <user action>` / `<user-visible outcome>`), avoiding internal plumbing jargon (such as `--ipc-bridge`, `DIFFAGENT_HOME`, or RPC names) in test titles. Group shared fixture setup in `beforeAll` or `beforeEach` to keep suites readable and fast.
 - Separate `// Arrange`, `// Act`, and `// Assert` blocks inside every test body. Run `premise run e2e:smoke` for fast feedback during development and `premise run e2e` before completion.
 
 ### Regression Testing

@@ -20,7 +20,7 @@ import { jsonDoc } from './docs.js'
 /**
  * Create the `/api/bots` route group covering bot CRUD, `SOUL.md` sync, and local skill files.
  *
- * @param botService - Domain service coordinating `DiffagentDbClient` and `AgentFsStore`.
+ * @param botService - Domain service coordinating `DiffagentDbClient` and `BotDiskStore`.
  * @returns Hono sub-router mounted at `/api/bots`.
  */
 export function createBotRoutes(botService: BotService): Hono<ApiEnv> {

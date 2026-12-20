@@ -25,7 +25,7 @@ flowchart LR
         ERR["error.ts\nApiHttpError + ApiConfigError"]
         MW["middleware/\nlogging, version, error"]
         ROUTES["routes/\nhealth, bots, testing, openapi"]
-        SERVICES["services/\nBotService, AgentFsStore, VersionService"]
+        SERVICES["services/\nBotService, VersionService"]
         DTOS["dtos/\nZod request/response schemas"]
         MW --> ROUTES
         ROUTES --> SERVICES
@@ -35,8 +35,8 @@ flowchart LR
     end
     subgraph Deps["Callees and core deps"]
         TSUTILS["libs/tsutils (server/logging, zodx)"]
+        BOT["libs/diffagent-bot (BotDiskStore)"]
         DB["libs/diffagent-db"]
-        DISK["$DIFFAGENT_HOME/agents/{slug}/"]
         HONO["hono + hono-openapi + c12"]
     end
     WEB -->|"HTTP JSON + SSE"| MW
@@ -45,14 +45,14 @@ flowchart LR
     ENV --> HONO
     MW --> TSUTILS
     SERVICES --> DB
-    SERVICES --> DISK
+    SERVICES --> BOT
     ROUTES --> HONO
 ```
 
 - `env.ts` defines Hono's `ApiEnv` bindings and validates environment variables plus optional `diffagent.config.*` files with `c12` and Zod.
 - `error.ts` owns `ApiErrorCode`, `ApiHttpError`, and `ApiConfigError`.
 - `routes/` stays thin with `describeRoute`, Zod `validator`, and HTTP status codes.
-- `services/` owns business rules, `AgentFsStore` path-containment guards, and injectable loggers from `tsutils/server/logging`.
+- `services/` owns business rules, injects `BotDiskStore` from `diffagent-bot` and `DiffagentDbClient` from `diffagent-db`, and logs via `tsutils/server/logging`.
 - `middleware/error.ts` annotates `error_code` on the active wide event for every `4xx` and `5xx` response.
 - Runtime logs emit structured JSONL only through `tsutils/server/logging`; `e2e/common/pretty-log.ts` transforms JSONL logs into UTF-8 badge pretty logs for test inspection.
 
@@ -75,7 +75,7 @@ export function startApiServer(options?: StartApiServerOptions): Promise<Running
 | `libs/diffagent-api/src/env.ts`      | Hono `ApiEnv` bindings and `c12`/Zod configuration loaders          |
 | `libs/diffagent-api/src/error.ts`    | `ApiErrorCode`, `ApiHttpError`, and `ApiConfigError`                |
 | `libs/diffagent-api/src/routes/`     | Hono route groups (`health.ts`, `bots.ts`, `testing.ts`, `docs.ts`) |
-| `libs/diffagent-api/src/services/`   | Domain services (`agent-fs.ts`, `bots.ts`, `version.ts`)            |
+| `libs/diffagent-api/src/services/`   | Domain services (`bots.ts`, `version.ts`)                           |
 | `libs/diffagent-api/src/dtos/`       | Request and response Zod DTO schemas                                |
 | `libs/diffagent-api/src/middleware/` | Wide-event logging, API version header, and error envelope handlers |
 | `libs/diffagent-api/src/serve.ts`    | Standalone Bun HTTP server entrypoint                               |
@@ -84,5 +84,6 @@ export function startApiServer(options?: StartApiServerOptions): Promise<Running
 
 - [System architecture](../index.md).
 - [tsutils module architecture](../tsutils/index.md).
+- [diffagent-bot module architecture](../diffagent-bot/index.md).
 - [diffagent-db module architecture](../diffagent-db/index.md).
 - [Environment variables](../../environment.md).

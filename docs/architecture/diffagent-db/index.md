@@ -65,11 +65,12 @@ export interface DiffagentDbClient {
 | -------------------------------------- | --------------------------------------------------------------------------------- |
 | `libs/diffagent-db/src/models/`        | Per-entity Zod schemas, `defineModel` definitions, and TypeScript types           |
 | `libs/diffagent-db/src/client.ts`      | `DiffagentDbClient` persistence interface                                         |
-| `libs/diffagent-db/src/fixtures.ts`    | Deterministic seeded and empty fixture builders plus `SOUL.md` template           |
+| `libs/diffagent-db/src/fixtures.ts`    | Deterministic seeded and empty fixture builders                                   |
 | `libs/diffagent-db/src/mock-client.ts` | In-memory `MockDiffagentDbClient` with scoped Difflab-aligned metrics aggregation |
 
 ## References
 
 - [System architecture](../index.md).
 - [tsutils module architecture](../tsutils/index.md).
+- [diffagent-bot module architecture](../diffagent-bot/index.md).
 - [diffagent-api module architecture](../diffagent-api/index.md).

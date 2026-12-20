@@ -8,7 +8,7 @@ import { loadApiEnv } from './env.js'
 import { ApiConfigError } from './error.js'
 import { DIFFAGENT_API_VERSION, DIFFAGENT_API_VERSION_HEADER } from './services/index.js'
 
-describe('given a Hono API backed by MockDiffagentDbClient and AgentFsStore', () => {
+describe('Given the local API server with isolated bot storage', () => {
   let tempRoot: string
   let homeDir: string
   let jsonlLogPath: string

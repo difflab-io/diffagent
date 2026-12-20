@@ -64,7 +64,7 @@ export async function startApiServer(
   if (config.fixture === 'seeded') {
     const bots = await instance.db.listBots()
     for (const bot of bots) {
-      await instance.agentFs.scaffoldAgent(bot.slug, bot.soul)
+      await instance.botStore.scaffoldBot(bot.slug, bot.soul, bot.name)
     }
   }
 

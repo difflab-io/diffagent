@@ -23,27 +23,6 @@ export interface MockDbSeedState {
 
 // Helpers ---------------------------------------------------------------------
 /**
- * Build default starter `SOUL.md` content for a newly created bot.
- *
- * @param name - Human-readable bot name.
- * @returns Starter Markdown instructions written to `$DIFFAGENT_HOME/agents/{slug}/SOUL.md`.
- */
-export function buildDefaultSoul(name: string): string {
-  return [
-    `# ${name}`,
-    '',
-    '## Role',
-    `You are ${name}, a concise and reliable local Diffagent assistant.`,
-    '',
-    '## Rules',
-    '- Cite concrete files, commands, and observed outputs.',
-    '- Ask for human approval before mutating external channels or issue trackers.',
-    '- Keep replies clear, brief, and directly actionable.',
-    '',
-  ].join('\n')
-}
-
-/**
  * Create a fresh seeded fixture state for local development and E2E verification.
  *
  * @param options - Optional runtime metadata injected from the local API host.

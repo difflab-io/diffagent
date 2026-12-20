@@ -1,11 +1,11 @@
 import { Hono } from 'hono'
 import { describeRoute, validator } from 'hono-openapi'
+import type { BotDiskStore } from 'diffagent-bot'
 import type { DiffagentDbClient } from 'diffagent-db'
 import { apiErrorResponseSchema, testingResetRequestSchema } from '../dtos/index.js'
 import { annotateWideEvent } from 'tsutils/server/logging'
 import type { ApiEnv } from '../env.js'
 import { handleValidationFailure } from '../middleware/index.js'
-import type { AgentFsStore } from '../services/index.js'
 import { jsonDoc } from './docs.js'
 
 // API -------------------------------------------------------------------------
@@ -13,10 +13,10 @@ import { jsonDoc } from './docs.js'
  * Create the `/api/testing` route group mounted only when `DIFFAGENT_API_TESTING=1`.
  *
  * @param db - Mock persistence client supporting deterministic resets.
- * @param agentFs - Local agent filesystem store for optional directory cleanup.
+ * @param botStore - Local bot disk store for optional directory cleanup.
  * @returns Hono sub-router mounted at `/api/testing`.
  */
-export function createTestingRoutes(db: DiffagentDbClient, agentFs: AgentFsStore): Hono<ApiEnv> {
+export function createTestingRoutes(db: DiffagentDbClient, botStore: BotDiskStore): Hono<ApiEnv> {
   const router = new Hono<ApiEnv>()
 
   router.post(
@@ -34,7 +34,7 @@ export function createTestingRoutes(db: DiffagentDbClient, agentFs: AgentFsStore
       const body = c.req.valid('json')
       annotateWideEvent({ fixture: body.fixture, clean_agents_dir: body.cleanAgentsDir })
       if (body.cleanAgentsDir) {
-        await agentFs.clearAllAgents()
+        await botStore.clearAllBots()
       }
       if (db.reset) {
         await db.reset(body.fixture)
@@ -42,7 +42,7 @@ export function createTestingRoutes(db: DiffagentDbClient, agentFs: AgentFsStore
       if (body.fixture === 'seeded') {
         const bots = await db.listBots()
         for (const bot of bots) {
-          await agentFs.scaffoldAgent(bot.slug, bot.soul)
+          await botStore.scaffoldBot(bot.slug, bot.soul, bot.name)
         }
       }
       return c.body(null, 204)

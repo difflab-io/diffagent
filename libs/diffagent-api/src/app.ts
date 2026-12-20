@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { openAPIRouteHandler } from 'hono-openapi'
+import { BotDiskStore } from 'diffagent-bot'
 import { MockDiffagentDbClient, type DiffagentDbClient, type MockFixtureMode } from 'diffagent-db'
 import { createAppLogger, type ILogLayer } from 'tsutils/server/logging'
 import { loadApiEnv, type ApiEnv } from './env.js'
@@ -10,12 +11,7 @@ import {
   createVersionMiddleware,
 } from './middleware/index.js'
 import { createBotRoutes, createHealthRoutes, createTestingRoutes } from './routes/index.js'
-import {
-  AgentFsStore,
-  BotService,
-  DIFFAGENT_API_VERSION,
-  VersionService,
-} from './services/index.js'
+import { BotService, DIFFAGENT_API_VERSION, VersionService } from './services/index.js'
 
 // Constants -------------------------------------------------------------------
 /** Shared OpenAPI documentation metadata served at `GET /api/openapi`. */
@@ -32,7 +28,7 @@ export const OPENAPI_DOCUMENTATION = {
 /** Dependency configuration accepted by `createApiApp`. */
 export interface CreateApiAppOptions {
   db?: DiffagentDbClient
-  agentFs?: AgentFsStore
+  botStore?: BotDiskStore
   homeDir?: string
   fixture?: MockFixtureMode
   testingEnabled?: boolean
@@ -44,7 +40,7 @@ export interface CreateApiAppOptions {
 export interface ApiAppInstance {
   app: Hono<ApiEnv>
   db: DiffagentDbClient
-  agentFs: AgentFsStore
+  botStore: BotDiskStore
   homeDir: string
   testingEnabled: boolean
 }
@@ -70,9 +66,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
       apiBaseUrl: options.apiBaseUrl,
       openRouterKeyConfigured: config.openRouterKeyConfigured,
     })
-  const agentFs = options.agentFs ?? new AgentFsStore(config.homeDir)
+  const botStore = options.botStore ?? new BotDiskStore(config.homeDir)
   const versionService = new VersionService()
-  const botService = new BotService(db, agentFs)
+  const botService = new BotService(db, botStore)
   const logger = options.logger ?? createAppLogger(['api'])
 
   const app = new Hono<ApiEnv>().basePath('/api')
@@ -89,7 +85,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   app.route('/bots', createBotRoutes(botService))
 
   if (config.testingEnabled) {
-    app.route('/testing', createTestingRoutes(db, agentFs))
+    app.route('/testing', createTestingRoutes(db, botStore))
   }
 
   app.get(
@@ -102,7 +98,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   return {
     app,
     db,
-    agentFs,
+    botStore,
     homeDir: config.homeDir,
     testingEnabled: config.testingEnabled,
   }

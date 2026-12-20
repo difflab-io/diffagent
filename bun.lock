@@ -49,6 +49,7 @@
       "version": "0.0.0",
       "dependencies": {
         "c12": "^4.0.0-rc.4",
+        "diffagent-bot": "workspace:*",
         "diffagent-db": "workspace:*",
         "hono": "^4.12.0",
         "hono-openapi": "^1.2.0",
@@ -61,10 +62,23 @@
         "typescript": "6.0.3",
       },
     },
+    "libs/diffagent-bot": {
+      "name": "diffagent-bot",
+      "version": "0.0.0",
+      "dependencies": {
+        "tsutils": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.2",
+        "prettier": "3.9.8",
+        "typescript": "6.0.3",
+      },
+    },
     "libs/diffagent-db": {
       "name": "diffagent-db",
       "version": "0.0.0",
       "dependencies": {
+        "diffagent-bot": "workspace:*",
         "tsutils": "workspace:*",
         "zod": "4.6.5",
       },
@@ -786,6 +800,8 @@
     "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "^2.0.0" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
     "diffagent-api": ["diffagent-api@workspace:libs/diffagent-api"],
+
+    "diffagent-bot": ["diffagent-bot@workspace:libs/diffagent-bot"],
 
     "diffagent-db": ["diffagent-db@workspace:libs/diffagent-db"],
 

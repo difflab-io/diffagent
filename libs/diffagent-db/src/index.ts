@@ -1,6 +1,5 @@
 export { type DiffagentDbClient, type MockFixtureMode } from './client.js'
 export {
-  buildDefaultSoul,
   createEmptyFixtureState,
   createSeededFixtureState,
   type MockDbSeedState,

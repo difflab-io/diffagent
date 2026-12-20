@@ -1,3 +1,4 @@
+import type { BotDiskStore } from 'diffagent-bot'
 import type {
   BotRecord,
   BotSkillRecord,
@@ -7,31 +8,30 @@ import type {
 } from 'diffagent-db'
 import { createLibLogger, type Logger } from 'tsutils/server/logging'
 import { ApiHttpError } from '../error.js'
-import type { AgentFsStore } from './agent-fs.js'
 
 // API -------------------------------------------------------------------------
 /**
- * Domain service coordinating bot metadata (`DiffagentDbClient`) with disk files (`AgentFsStore`).
+ * Domain service coordinating bot metadata (`DiffagentDbClient`) with disk directives (`BotDiskStore`).
  */
 export class BotService {
   private readonly db: DiffagentDbClient
-  private readonly agentFs: AgentFsStore
+  private readonly botStore: BotDiskStore
   private readonly logger: Logger
 
   /**
-   * Construct a bot service over the configured persistence client and filesystem store.
+   * Construct a bot service over the configured persistence client and bot disk store.
    *
    * @param db - Persistence boundary (`MockDiffagentDbClient` or real database client).
-   * @param agentFs - Local `$DIFFAGENT_HOME/agents/{slug}/` filesystem store.
+   * @param botStore - Local `$DIFFAGENT_HOME/agents/{slug}/` disk store from `diffagent-bot`.
    * @param logger - Optional category logger.
    */
   constructor(
     db: DiffagentDbClient,
-    agentFs: AgentFsStore,
+    botStore: BotDiskStore,
     logger: Logger = createLibLogger(['api', 'bots']),
   ) {
     this.db = db
-    this.agentFs = agentFs
+    this.botStore = botStore
     this.logger = logger
   }
 
@@ -40,7 +40,7 @@ export class BotService {
     const bots = await this.db.listBots()
     return await Promise.all(
       bots.map(async (bot) => {
-        const diskSoul = await this.agentFs.readSoulOrNull(bot.slug)
+        const diskSoul = await this.botStore.readDirective(bot.slug)
         return diskSoul !== null ? { ...bot, soul: diskSoul } : bot
       }),
     )
@@ -48,12 +48,12 @@ export class BotService {
 
   /** Fetch one bot by slug, throwing `404` when missing. */
   async getBotOrThrow(botId: string): Promise<{ bot: BotRecord; agentDir: string }> {
-    const agentDir = this.agentFs.resolveAgentDir(botId)
+    const agentDir = this.botStore.resolveBotDir(botId)
     const bot = await this.db.getBot(botId)
     if (!bot) {
       throw new ApiHttpError(404, 'not_found', `Bot "${botId}" not found`)
     }
-    const diskSoul = await this.agentFs.readSoulOrNull(bot.slug)
+    const diskSoul = await this.botStore.readDirective(bot.slug)
     return {
       bot: diskSoul !== null ? { ...bot, soul: diskSoul } : bot,
       agentDir,
@@ -63,10 +63,10 @@ export class BotService {
   /** Create a bot in storage and scaffold `$DIFFAGENT_HOME/agents/{slug}/SOUL.md` and `skills/`. */
   async createBot(input: CreateBotInput): Promise<{ bot: BotRecord; agentDir: string }> {
     if (input.slug !== undefined) {
-      this.agentFs.resolveAgentDir(input.slug)
+      this.botStore.resolveBotDir(input.slug)
     }
     const bot = await this.db.createBot(input)
-    const paths = await this.agentFs.scaffoldAgent(bot.slug, bot.soul)
+    const paths = await this.botStore.scaffoldBot(bot.slug, bot.soul, bot.name)
     this.logger.info('bot.created {botId} {agentDir}', { botId: bot.id, agentDir: paths.agentDir })
     return { bot, agentDir: paths.agentDir }
   }
@@ -76,13 +76,13 @@ export class BotService {
     botId: string,
     patch: UpdateBotInput,
   ): Promise<{ bot: BotRecord; agentDir: string }> {
-    const agentDir = this.agentFs.resolveAgentDir(botId)
+    const agentDir = this.botStore.resolveBotDir(botId)
     const updated = await this.db.updateBot(botId, patch)
     if (!updated) {
       throw new ApiHttpError(404, 'not_found', `Bot "${botId}" not found`)
     }
     if (patch.soul !== undefined) {
-      await this.agentFs.writeSoul(updated.slug, patch.soul)
+      await this.botStore.writeDirective(updated.slug, patch.soul)
     }
     this.logger.info('bot.updated {botId}', { botId: updated.id })
     return { bot: updated, agentDir }
@@ -90,31 +90,31 @@ export class BotService {
 
   /** Delete a bot from storage and remove its local directory. */
   async deleteBot(botId: string): Promise<void> {
-    this.agentFs.resolveAgentDir(botId)
+    this.botStore.resolveBotDir(botId)
     const deleted = await this.db.deleteBot(botId)
     if (!deleted) {
       throw new ApiHttpError(404, 'not_found', `Bot "${botId}" not found`)
     }
-    await this.agentFs.deleteAgentDir(botId)
+    await this.botStore.deleteBotDir(botId)
     this.logger.info('bot.deleted {botId}', { botId })
   }
 
   /** List skills stored under `$DIFFAGENT_HOME/agents/{botId}/skills/{skillName}/SKILL.md`. */
   async listSkills(botId: string): Promise<BotSkillRecord[]> {
     const { bot } = await this.getBotOrThrow(botId)
-    return await this.agentFs.listSkills(bot.slug)
+    return await this.botStore.listSkills(bot.slug)
   }
 
   /** Create or update `$DIFFAGENT_HOME/agents/{botId}/skills/{skillName}/SKILL.md`. */
   async putSkill(botId: string, skillName: string, content: string): Promise<BotSkillRecord> {
     const { bot } = await this.getBotOrThrow(botId)
-    return await this.agentFs.writeSkill(bot.slug, skillName, content)
+    return await this.botStore.writeSkill(bot.slug, skillName, content)
   }
 
   /** Delete `$DIFFAGENT_HOME/agents/{botId}/skills/{skillName}/`. */
   async deleteSkill(botId: string, skillName: string): Promise<void> {
     const { bot } = await this.getBotOrThrow(botId)
-    const deleted = await this.agentFs.deleteSkill(bot.slug, skillName)
+    const deleted = await this.botStore.deleteSkill(bot.slug, skillName)
     if (!deleted) {
       throw new ApiHttpError(404, 'not_found', `Skill "${skillName}" not found for bot "${botId}"`)
     }

@@ -1,7 +1,7 @@
+import { buildDefaultSoul } from 'diffagent-bot'
 import { createLibLogger } from 'tsutils/logging'
 import type { DiffagentDbClient, MockFixtureMode } from './client.js'
 import {
-  buildDefaultSoul,
   createEmptyFixtureState,
   createSeededFixtureState,
   type MockDbSeedState,

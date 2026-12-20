@@ -38,10 +38,8 @@ export {
 export { ApiConfigError, ApiHttpError, type ApiErrorCode } from './error.js'
 export { startApiServer, type RunningApiServer, type StartApiServerOptions } from './serve.js'
 export {
-  AgentFsStore,
   BotService,
   DIFFAGENT_API_VERSION,
   DIFFAGENT_API_VERSION_HEADER,
   VersionService,
-  type ScaffoldedAgentPaths,
 } from './services/index.js'
