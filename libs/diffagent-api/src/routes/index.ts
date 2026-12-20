@@ -1,5 +1,6 @@
 export { createBotRoutes } from './bots.js'
 export { createChatRoutes } from './chat.js'
+export { createConnectorRoutes, createUserRoutes } from './connectors.js'
 export { jsonDoc } from './docs.js'
 export { createHealthRoutes } from './health.js'
 export { createMetricsRoutes, createSessionRoutes } from './observability.js'

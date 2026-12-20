@@ -38,9 +38,11 @@
     type DesktopClient,
   } from '../clients/desktopClient'
   import { ChatView } from '../chat/index'
+  import { ConnectorsView } from '../connectors/index'
   import { SessionsView, StatsView } from '../observability/index'
   import DiffagentLogo from './DiffagentLogo.svelte'
   import EmptyState from './EmptyState.svelte'
+  import UserSettingsDialog from './UserSettingsDialog.svelte'
   import { ShellHotkeysPresenter } from './hotkeys.svelte'
   import { ShellPresenter } from './presenter.svelte'
   import { WORKSPACE_TABS } from './view-models'
@@ -316,10 +318,7 @@
             {#if botsPresenter.loading}
               <EmptyState title="Loading bots" description="Connecting to local Diffagent API." />
             {:else if shellPresenter.surface === 'connectors'}
-              <EmptyState
-                title="Connectors"
-                description="Connectors hub and custom MCP registration land in Phase 6."
-              />
+              <ConnectorsView {api} />
             {:else if !activeBot}
               <EmptyState
                 title="Create your first bot"
@@ -369,6 +368,12 @@
             await botsPresenter.createBot(input)
             shellPresenter.setTab('chat')
           }}
+        />
+
+        <UserSettingsDialog
+          open={shellPresenter.userSettingsOpen}
+          {api}
+          onClose={() => shellPresenter.closeUserSettings()}
         />
 
         <CommandPalette />

@@ -14,14 +14,17 @@ import {
 import {
   createBotRoutes,
   createChatRoutes,
+  createConnectorRoutes,
   createHealthRoutes,
   createMetricsRoutes,
   createSessionRoutes,
   createTestingRoutes,
+  createUserRoutes,
 } from './routes/index.js'
 import {
   BotService,
   ChatService,
+  ConnectorsService,
   DIFFAGENT_API_VERSION,
   ObservabilityService,
   VersionService,
@@ -88,6 +91,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   const botService = new BotService(db, botStore)
   const chatService = new ChatService(db, botStore, gateway)
   const observabilityService = new ObservabilityService(db, botStore)
+  const connectorsService = new ConnectorsService(db)
   const logger = options.logger ?? createAppLogger(['api'])
 
   const app = new Hono<ApiEnv>().basePath('/api')
@@ -105,6 +109,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiAppInstance 
   app.route('/bots', createChatRoutes(chatService))
   app.route('/bots', createSessionRoutes(observabilityService))
   app.route('/metrics', createMetricsRoutes(observabilityService))
+  app.route('/connectors', createConnectorRoutes(connectorsService))
+  app.route('/user', createUserRoutes(connectorsService))
 
   if (config.testingEnabled) {
     app.route('/testing', createTestingRoutes(db, botStore))

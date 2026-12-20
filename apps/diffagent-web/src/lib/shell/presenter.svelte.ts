@@ -80,4 +80,9 @@ export class ShellPresenter {
     this.userMenuOpen = false
     this.userSettingsOpen = true
   }
+
+  /** Close the user settings modal. */
+  closeUserSettings(): void {
+    this.userSettingsOpen = false
+  }
 }

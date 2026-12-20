@@ -6,14 +6,19 @@ import type {
   BotSkillRecord,
   ChannelKind,
   ChatMessageRecord,
+  ConnectorCategory,
+  ConnectorRecord,
   CreateBotInput,
+  CreateCustomMcpInput,
   ExecutionStep,
   MessageFeed,
   MetricsGranularity,
   MetricsResponseDto,
   SessionDetail,
   SessionSummary,
+  ToolGatePolicy,
   UpdateBotInput,
+  UserSettingsRecord,
 } from 'diffagent-db'
 
 // Constants -------------------------------------------------------------------
@@ -364,6 +369,62 @@ export class ApiClient {
   }): string {
     const params = buildMetricsSearchParams(query, 'csv')
     return `${this.getBaseUrl()}/metrics?${params.toString()}`
+  }
+
+  /** List workspace connectors filtered optionally by category. */
+  async listConnectors(category?: ConnectorCategory): Promise<ConnectorRecord[]> {
+    const suffix = category ? `?category=${encodeURIComponent(category)}` : ''
+    const payload = await this.requestJson<{ connectors: ConnectorRecord[] }>(
+      'GET',
+      `/connectors${suffix}`,
+    )
+    return payload.connectors
+  }
+
+  /** Register a new custom MCP server enforcing `env:` or `keychain:` credential references. */
+  async createCustomMcp(input: CreateCustomMcpInput): Promise<ConnectorRecord> {
+    const payload = await this.requestJson<{ connector: ConnectorRecord }>(
+      'POST',
+      '/connectors/mcp',
+      input,
+    )
+    return payload.connector
+  }
+
+  /** Connect, disconnect, or reconnect an existing workspace connector. */
+  async patchConnector(
+    connectorId: string,
+    action: 'connect' | 'disconnect' | 'reconnect',
+  ): Promise<ConnectorRecord> {
+    const payload = await this.requestJson<{ connector: ConnectorRecord }>(
+      'PATCH',
+      `/connectors/${encodeURIComponent(connectorId)}`,
+      { action },
+    )
+    return payload.connector
+  }
+
+  /** Fetch desktop user settings, active API URL, home directory, and provider status. */
+  async getUserSettings(): Promise<UserSettingsRecord> {
+    const payload = await this.requestJson<{ settings: UserSettingsRecord }>(
+      'GET',
+      '/user/settings',
+    )
+    return payload.settings
+  }
+
+  /** Update mutable desktop user preferences and default write-tool approval gate. */
+  async updateUserSettings(patch: {
+    displayName?: string
+    defaultModel?: string
+    defaultWritePolicy?: ToolGatePolicy
+  }): Promise<UserSettingsRecord> {
+    const payload = await this.requestJson<{ settings: UserSettingsRecord }>(
+      'PATCH',
+      '/user/settings',
+      patch,
+    )
+    return payload.settings
   }
 
   private async requestJson<T>(method: string, path: string, body?: unknown): Promise<T> {

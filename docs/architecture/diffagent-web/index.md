@@ -84,6 +84,9 @@ export class ShellPresenter {
 | `apps/diffagent-web/src/lib/chat/ChatView.svelte`              | Live SSE streaming chat surface with unread divider           |
 | `apps/diffagent-web/src/lib/observability/SessionsView.svelte` | Multi-channel session search and transcript explorer          |
 | `apps/diffagent-web/src/lib/observability/StatsView.svelte`    | Difflab-aligned KPI cards, charts, breakdowns, and CSV export |
+| `apps/diffagent-web/src/lib/connectors/ConnectorsView.svelte`  | Square-tile Connectors hub and custom MCP registration        |
+| `apps/diffagent-web/src/lib/connectors/ConnectorTile.svelte`   | Domain-specific connector status and action tile              |
+| `apps/diffagent-web/src/lib/shell/UserSettingsDialog.svelte`   | Local desktop host metadata and profile settings dialog       |
 | `apps/diffagent-web/src/lib/clients/apiClient.ts`              | Typed HTTP client targeting `DIFFAGENT_API_URL`               |
 
 ## References
